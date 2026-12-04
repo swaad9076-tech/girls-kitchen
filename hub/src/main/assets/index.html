@@ -202,7 +202,7 @@
 
       <div class="card">
         <h2>عن التطبيق</h2>
-        <div class="help" id="aboutLine">مركز التواصل — محادثات بالرقم أو باسم المستخدم، مجموعات وقنوات، مشفرة بين الجهازين، رسايل صوتية بسرعة تشغيل وصوت للمكالمات والتسجيل، مكالمات صوت وفيديو فردية وجماعية، ومنع للطرف الآخر، وكله بالصوت.</div>
+        <div class="help" id="aboutLine">مركز التواصل — محادثات بالرقم أو باسم المستخدم بتوصل حتى لو التطبيق مقفول، مجموعات وقنوات، مشفرة بين الجهازين، رسايل صوتية بسرعة تشغيل وصوت للمكالمات والتسجيل، مكالمات صوت وفيديو فردية وجماعية، ومنع للطرف الآخر، وكله بالصوت.</div>
         <div class="stat" id="versionLine"></div>
       </div>
     </div>
@@ -311,7 +311,7 @@
 "use strict";
 
 var LS = "hub_v1";
-var VERSION = "1.4";
+var VERSION = "1.5";
 var MQ_URL = "wss://broker.emqx.io:8084/mqtt";
 var BASE = "waadhub/v1/";
 var APP_VER = "1.0";
@@ -319,7 +319,7 @@ var APP_VER = "1.0";
 /* ---------------- state ---------------- */
 function defState(){
   return { nick:"", id:"", myNum:"", myHash:"", myUser:"", userHash:"", about:"",
-           speed:1, rooms:[], blocks:{}, lastRoom:"" };
+           speed:1, seen:[], rooms:[], blocks:{}, lastRoom:"" };
 }
 var ST = defState();
 try{
@@ -742,6 +742,18 @@ function dmKey(code, peerPubJwk){
   p.catch(function(){ if (KEYC[code] === p) delete KEYC[code]; });
   return p;
 }
+function newId(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+}
+function seenMsg(id){
+  if (!id) return false;
+  var s = ST.seen || (ST.seen = []);
+  if (s.indexOf(id) >= 0) return true;
+  s.push(id);
+  if (s.length > 200) s.splice(0, s.length - 200);
+  save();
+  return false;
+}
 function sendPayload(code, payload, onOk){
   var r = roomByCode(code);
   if (r && r.kind === "dm" && !r.confirmed){
@@ -752,7 +764,11 @@ function sendPayload(code, payload, onOk){
     if (onOk) onOk();
     return;
   }
+  if (!payload.id) payload.id = newId();
   sendSealed(code, payload, onOk);
+  if (r && r.kind === "dm" && r.confirmed && r.peerHash){
+    boxSendSealed(code, r.peerHash, payload);
+  }
 }
 function invitePeer(r){
   if (!r || r.kind !== "dm" || !r.peerHash) return;
@@ -761,7 +777,10 @@ function invitePeer(r){
     ecdhInit().then(function(){ invitePeer(r); }).catch(function(){});
     return;
   }
-  publish("in/" + r.peerHash + "/inv", { t:"inv", pid:r.code, n:ST.nick, u:ST.myUser || "", pub:MYPUB, from:ST.id });
+  var inv = { t:"inv", pid:r.code, n:ST.nick, u:ST.myUser || "",
+              h:myAddrHash(), pub:MYPUB, from:ST.id };
+  publish("in/" + r.peerHash + "/inv", inv);
+  boxPublish(r.peerHash, inv, true, "inv-" + r.code);
 }
 function openDm(ph, label, addr, addrType){
   return pairHash(ph, myAddrHash()).then(function(pid){
@@ -806,6 +825,7 @@ function onInvite(m){
     if (r.kind !== "dm") return;
     if (!r.peerPub){ r.peerPub = m.pub; if (!r.confirmed) r.name = m.n || r.name; }
     if (m.u) r.peerUser = m.u;
+    if (m.h && !r.peerHash) r.peerHash = m.h;
     if (!r.confirmed) acceptInvite(r, m);
     return;
   }
@@ -836,7 +856,10 @@ function acceptInvite(r, m){
     r.confirmed = true;
     if (m.n) r.name = m.n;
     save();
-    publish("room/" + r.code + "/msg", { t:"hello", from:ST.id, n:ST.nick, u:ST.myUser || "", pub:MYPUB });
+    var hi = { t:"hello", pid:r.code, from:ST.id, n:ST.nick, u:ST.myUser || "",
+               h:myAddrHash(), pub:MYPUB };
+    publish("room/" + r.code + "/msg", hi);
+    if (r.peerHash) boxPublish(r.peerHash, hi, true, "hello-" + r.code);
     if (ST.lastRoom === r.code){ renderHome(); if (SCREEN === "room") renderRoom(); }
   }).catch(function(){
     pushMsg(r.code, { kind:"sys", txt:"وصلت محادثة بس مش قادرة أجهز التشفير", ts:Date.now() });
@@ -847,6 +870,7 @@ function onHello(code, m){
   var r = roomByCode(code);
   if (!r || r.kind !== "dm" || !m.pub) return;
   r.peerPub = m.pub;
+  if (m.h && !r.peerHash) r.peerHash = m.h;
   dmKey(r.code, m.pub).then(function(){
     r.confirmed = true;
     if (m.n && (r.name === r.num || r.name === r.addr || r.addr || !r.name)) r.name = m.n;
@@ -1511,6 +1535,8 @@ function netEnsure(){
 }
 
 function subInbox(){
+  boxEnsure();
+  if (BOX.c && BOX.c.connected) boxSub();
   if (!NET.c || !NET.c.connected) return;
   var hs = [ST.myHash, ST.userHash], seen = {};
   for (var i=0;i<hs.length;i++){
@@ -1548,6 +1574,89 @@ function publish(topic, obj){
   }catch(e){}
 }
 function netPublish(topic, obj){ publish(topic, obj); }
+
+/* ---------------- صندوق الرسايل المؤجلة ----------------
+   بندخل اتصال تاني على بروكر بيحتفظ بالرسالة، وبنحطها في موضوع
+   خاص بالمستلم. أول ما يفتح التطبيق يستلمها ويمسحها. المحتوى
+   متشفر زي باقي الرسايل، فالبروكر مش بيشوف غير حروف. */
+var BOX_URL = "wss://broker.hivemq.com:8884/mqtt";
+var BOX = { c:null, state:"off" };
+
+function boxEnsure(){
+  if (BOX.c) return;
+  if (!ST.myHash && !ST.userHash) return;
+  try{
+    BOX.c = mqtt.connect(BOX_URL, {
+      clientId: "hubbox_" + ST.id + "_" + Math.random().toString(36).slice(2,6),
+      clean: true, reconnectPeriod: 8000, connectTimeout: 15000, keepalive: 40
+    });
+  }catch(e){ BOX.c = null; return; }
+  BOX.c.on("connect", function(){ BOX.state = "on"; boxSub(); });
+  BOX.c.on("close", function(){ BOX.state = "off"; });
+  BOX.c.on("error", function(){ BOX.state = "off"; });
+  BOX.c.on("message", onBox);
+}
+function boxSub(){
+  if (!BOX.c || !BOX.c.connected) return;
+  var hs = [ST.myHash, ST.userHash], seen = {};
+  for (var i=0;i<hs.length;i++){
+    if (!hs[i] || seen[hs[i]]) continue;
+    seen[hs[i]] = true;
+    try{ BOX.c.subscribe("waadhub/v1/box/" + hs[i] + "/#"); }catch(e){}
+  }
+}
+function boxPublish(hash, obj, retain, key){
+  if (!hash || !BOX.c || !BOX.c.connected) return "";
+  var topic = "waadhub/v1/box/" + hash + "/" + (key || newId());
+  try{
+    BOX.c.publish(topic, JSON.stringify(obj), { qos:0, retain:!!retain });
+    return topic;
+  }catch(e){ return ""; }
+}
+function boxClear(topic){
+  if (!topic || !BOX.c || !BOX.c.connected) return;
+  try{ BOX.c.publish(topic, "", { qos:0, retain:true }); }catch(e){}
+}
+function boxSendSealed(code, peerHash, payload){
+  if (!ENC || !peerHash) return;
+  seal(code, payload).then(function(env){
+    env.from = ST.id;
+    boxPublish(peerHash, env, true);
+  }).catch(function(){});
+}
+function boxDecrypt(m){
+  var rooms = [], i;
+  for (i=0;i<ST.rooms.length;i++){
+    var r = ST.rooms[i];
+    if (r.kind === "dm" && r.confirmed) rooms.push(r);
+  }
+  var k = 0;
+  function next(){
+    if (k >= rooms.length) return Promise.resolve(null);
+    var r = rooms[k++];
+    return unseal(r.code, m).then(function(p){
+      return { code:r.code, p:p };
+    }).catch(function(){ return next(); });
+  }
+  return next();
+}
+function onBox(topic, payloadBuf){
+  if (!topic || topic.indexOf("waadhub/v1/box/") !== 0) return;
+  var txt = "";
+  try{ txt = payloadBuf.toString(); }catch(e){ txt = ""; }
+  if (!txt) return;
+  var m;
+  try{ m = JSON.parse(txt); }catch(e){ boxClear(topic); return; }
+  if (!m) { boxClear(topic); return; }
+  if (m.t === "inv"){ onInvite(m); boxClear(topic); return; }
+  if (m.t === "hello" && m.pid){ onHello(m.pid, m); boxClear(topic); return; }
+  if (!m.e || !m.iv || !m.d){ boxClear(topic); return; }
+  boxDecrypt(m).then(function(hit){
+    boxClear(topic);
+    if (!hit) return;
+    applyIncoming(hit.code, m, hit.p);
+  }).catch(function(){});
+}
 
 function startHb(){
   stopHb();
@@ -1637,24 +1746,31 @@ function onMqtt(topic, payload){
     return;
   }
   unseal(code, m).then(function(p){
-    var rr = roomByCode(code);
-    if (rr && rr.kind === "channel" && !rr.creator && rr.ownerId && m.from !== rr.ownerId) return;
-    var mm = { who: p.n || "شخص", mine:false, kind:(p.k === "voice" ? "voice" : "text"),
-               txt:(p.x || ""), b64:(p.a || ""), ts:(p.ts || Date.now()) };
-    pushMsg(code, mm);
-    var r = roomByCode(code);
-    var open = (SCREEN === "room" && ST.lastRoom === code);
-    if (!open && r) r.unread = (r.unread || 0) + 1;
-    save();
-    if (open) renderMsgs(); else renderHome();
-    snd("msg");
-    buzz(25);
-    if (mm.kind === "voice") sayAdd("رسالة صوتية من " + mm.who);
-    else sayAdd("من " + mm.who + ": " + mm.txt);
+    return applyIncoming(code, m, p);
   }).catch(function(){
     pushMsg(code, { kind:"sys", txt:"وصلت رسالة مشفرة، بس المفتاح مختلف — مش قادرة أفتحها", ts:Date.now() });
     refreshIfOpen(code);
   });
+}
+
+function applyIncoming(code, m, p){
+  var rr = roomByCode(code);
+  if (!rr) return;
+  if (rr.kind === "channel" && !rr.creator && rr.ownerId && m.from !== rr.ownerId) return;
+  if (p.id && seenMsg(p.id)) return;
+  var mm = { who: p.n || "شخص", mine:false,
+             kind:(p.k === "voice" ? "voice" : "text"),
+             txt:(p.x || ""), b64:(p.a || ""), d:(p.d || 0),
+             ts:(p.ts || Date.now()) };
+  pushMsg(code, mm);
+  var open = (SCREEN === "room" && ST.lastRoom === code);
+  if (!open) rr.unread = (rr.unread || 0) + 1;
+  save();
+  if (open) renderMsgs(); else renderHome();
+  snd("msg");
+  buzz(25);
+  if (mm.kind === "voice") sayAdd("رسالة صوتية من " + mm.who);
+  else sayAdd("من " + mm.who + ": " + mm.txt);
 }
 
 function refreshIfOpen(code){
@@ -1856,7 +1972,7 @@ if (ENC && ST.myNum && !ST.myHash){
 if (ENC && ST.myUser && !ST.userHash){
   userHash(ST.myUser).then(function(h){ ST.userHash = h; save(); netEnsure(); subInbox(); });
 }
-if (ST.myHash || ST.userHash) netEnsure();
+if (ST.myHash || ST.userHash){ netEnsure(); boxEnsure(); }
 </script>
 </body>
 </html>
