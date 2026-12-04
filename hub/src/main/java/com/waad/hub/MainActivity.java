@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Build;
@@ -192,29 +193,18 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public boolean hasApp(String pkg) {
-            if (pkg == null) return false;
+        public void callAudio(boolean on) {
             try {
-                return getPackageManager().getLaunchIntentForPackage(pkg) != null;
-            } catch (Exception e) {
-                return false;
-            }
-        }
-
-        @JavascriptInterface
-        public boolean openApp(String pkg, String fallbackUrl) {
-            if (pkg != null) {
-                try {
-                    Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
-                    if (i != null) {
-                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(i);
-                        return true;
-                    }
-                } catch (Exception ignored) { }
-            }
-            if (fallbackUrl != null && !fallbackUrl.isEmpty()) openExternal(fallbackUrl);
-            return false;
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) return;
+                if (on) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    am.setSpeakerphoneOn(true);
+                } else {
+                    am.setSpeakerphoneOn(false);
+                    am.setMode(AudioManager.MODE_NORMAL);
+                }
+            } catch (Exception ignored) { }
         }
 
         @JavascriptInterface

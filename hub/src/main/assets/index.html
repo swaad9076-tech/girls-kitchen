@@ -83,6 +83,10 @@
   .callwho{ font-size:26px; font-weight:800; margin-bottom:6px; }
   .callstat{ font-size:19px; color:#D6EFE7; margin-bottom:16px; }
   .remotevid{ width:100%; max-height:46vh; border-radius:18px; background:#083B33; margin-bottom:14px; }
+  .callgrid{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 0 14px; }
+  .callgrid video{ width:46%; max-width:220px; border-radius:16px; background:#083B33; }
+  .callgrid video:only-child{ width:100%; max-height:46vh; }
+  .callaudios{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   #callOverlay .act{ background:#fff; color:#0B5145; border-color:#fff; }
   #callOverlay .act.main{ background:#1DB98C; border-color:#1DB98C; color:#06251F; }
   #callOverlay .act.warn{ background:#C0453A; border-color:#C0453A; color:#fff; }
@@ -99,22 +103,26 @@
   <div id="vHome">
     <div class="tabs" id="tabs" role="group" aria-label="أقسام التطبيق">
       <button type="button" data-tab="chats" aria-pressed="true">المحادثات</button>
-      <button type="button" data-tab="apps" aria-pressed="false">التطبيقات</button>
       <button type="button" data-tab="support" aria-pressed="false">الدعم</button>
     </div>
 
     <!-- chats -->
     <div id="tabChats">
       <div class="card" id="nameCard">
-        <h2>اسمك</h2>
+        <h2>اسمك ورقمك</h2>
         <input class="field" id="nickInput" type="text" placeholder="اكتبي اسمك" aria-label="اسمك">
-        <button class="act main" id="btnSaveNick" type="button" style="width:100%">حفظ الاسم</button>
-        <div class="help">الاسم ده اللي هيظهر لأي حد في الغرفة.</div>
+        <input class="field" id="myNumInput" type="tel" dir="ltr" placeholder="رقم موبايلك بكود الدولة" aria-label="رقم موبايلك">
+        <button class="act main" id="btnSaveNick" type="button" style="width:100%">حفظ</button>
+        <div class="help">الاسم بيظهر لأي حد تكلميه. الرقم بيخلي اللي يعرفه يبعتلك محادثة، والرسايل مشفرة بينك وبينه.</div>
       </div>
 
       <div class="row">
         <button class="act main" id="btnNewRoom" type="button">غرفة جديدة</button>
         <button class="act" id="btnJoinRoom" type="button">دخول بكود</button>
+      </div>
+      <div class="row">
+        <button class="act main" id="btnDmNum" type="button">محادثة برقم موبايل</button>
+        <button class="act" id="btnMyData" type="button">بياناتي</button>
       </div>
 
       <div class="card hidden" id="joinCard">
@@ -123,28 +131,16 @@
         <button class="act main" id="btnDoJoin" type="button" style="width:100%">دخول</button>
       </div>
 
+      <div class="card hidden" id="dmCard">
+        <h2>محادثة برقم موبايل</h2>
+        <input class="field" id="dmInput" type="tel" dir="ltr" placeholder="201012345678" aria-label="رقم الطرف التاني">
+        <button class="act main" id="btnDoDm" type="button" style="width:100%">ابدئي المحادثة</button>
+        <div class="help">اكتبي الرقم بكود الدولة، من غير + ومن غير 00. لازم الطرف التاني يكتب رقمه بنفس الطريقة. أول ما يفتح التطبيق هتوصله المحادثة.</div>
+      </div>
+
       <div class="stat" id="netStat">الاتصال: بيبدأ</div>
       <div id="roomList"></div>
       <div class="help" id="emptyHint">لسه مفيش غرف. اعملي غرفة جديدة وابعت الكود لصاحبتك، أو ادخلي بكود هيبعتهولك.</div>
-    </div>
-
-    <!-- apps -->
-    <div id="tabApps" class="hidden">
-      <div class="card">
-        <h2>افتحي تطبيقاتك من هنا</h2>
-        <div class="help">المركز بيفتح التطبيق لو متثبت على الموبايل، ولو مش متثبت بيفتح صفحته في المتجر.</div>
-      </div>
-      <div id="appList"></div>
-      <div class="card">
-        <h2>إزاي تمنعي حد في تليجرام</h2>
-        <div class="help">منع شخص في تليجرام بيتعمل من جوه تليجرام نفسه، وخطواته:</div>
-        <button class="act" id="btnTgBlock" type="button" style="width:100%;margin-top:10px">اسمعي الخطوات</button>
-      </div>
-      <div class="card">
-        <h2>إزاي تمنعي حد في واتساب</h2>
-        <div class="help">نفس الفكرة، المنع من جوه واتساب:</div>
-        <button class="act" id="btnWaBlock" type="button" style="width:100%;margin-top:10px">اسمعي الخطوات</button>
-      </div>
     </div>
 
     <!-- support -->
@@ -175,8 +171,19 @@
       </div>
 
       <div class="card">
+        <h2>إزاي تمنعي حد في تليجرام</h2>
+        <div class="help">منع شخص في تليجرام بيتعمل من جوه تليجرام نفسه، وخطواته:</div>
+        <button class="act" id="btnTgBlock" type="button" style="width:100%;margin-top:10px">اسمعي الخطوات</button>
+      </div>
+      <div class="card">
+        <h2>إزاي تمنعي حد في واتساب</h2>
+        <div class="help">نفس الفكرة، المنع من جوه واتساب:</div>
+        <button class="act" id="btnWaBlock" type="button" style="width:100%;margin-top:10px">اسمعي الخطوات</button>
+      </div>
+
+      <div class="card">
         <h2>عن التطبيق</h2>
-        <div class="help" id="aboutLine">مركز التواصل — محادثات مشفرة بين جهازين، رسايل صوتية، مكالمات صوت وفيديو، ومنع للطرف الآخر، وكله بالصوت.</div>
+        <div class="help" id="aboutLine">مركز التواصل — محادثات برقم الموبايل أو بكود غرفة، مشفرة بين الجهازين، رسايل صوتية، مكالمات صوت وفيديو فردية وجماعية، ومنع للطرف الآخر، وكله بالصوت.</div>
         <div class="stat" id="versionLine"></div>
       </div>
     </div>
@@ -207,7 +214,10 @@
       <button class="act main" id="btnVoiceCall" type="button">مكالمة صوتية</button>
       <button class="act" id="btnVideoCall" type="button">مكالمة فيديو</button>
     </div>
-    <div class="stat" id="callHint">المكالمة بتشتغل لما يكون فيه شخص واحد تاني في الغرفة، والصوت بيمشي بين الجهازين مباشرة.</div>
+    <div class="row">
+      <button class="act" id="btnGroupCall" type="button">مكالمة جماعية لكل اللي في الغرفة</button>
+    </div>
+    <div class="stat" id="callHint">المكالمة الصوتية أو الفيديو بتشتغل لما يكون فيه حد تاني في الغرفة. المكالمة الجماعية بتجمع كل اللي موجودين في الغرفة في مكالمة واحدة، والصوت بيمشي بين الأجهزة مش من خلال سيرفر.</div>
     <div class="stat" id="roomStat"></div>
   </div>
 
@@ -249,7 +259,8 @@
     <div class="callbox">
       <div class="callwho" id="callWho">مكالمة</div>
       <div class="callstat" id="callStat2">بتتصل…</div>
-      <video id="remoteVid" class="remotevid hidden" autoplay playsinline></video>
+      <div id="callVideos" class="callgrid"></div>
+      <div id="callAudios" class="callaudios"></div>
       <div class="row">
         <button class="act main hidden" id="btnCallAccept" type="button">رد</button>
         <button class="act warn hidden" id="btnCallReject" type="button">رفض</button>
@@ -269,14 +280,14 @@
 "use strict";
 
 var LS = "hub_v1";
-var VERSION = "1.2";
+var VERSION = "1.3";
 var MQ_URL = "wss://broker.emqx.io:8084/mqtt";
 var BASE = "waadhub/v1/";
 var APP_VER = "1.0";
 
 /* ---------------- state ---------------- */
 function defState(){
-  return { nick:"", id:"", rooms:[], blocks:{}, lastRoom:"" };
+  return { nick:"", id:"", myNum:"", myHash:"", rooms:[], blocks:{}, lastRoom:"" };
 }
 var ST = defState();
 try{
@@ -350,15 +361,14 @@ window.appBack = function(){
 /* ---------------- tabs ---------------- */
 var TAB = "chats";
 function setTab(t){
+  if (t !== "support") t = "chats";
   TAB = t;
   byId("tabChats").className = (t === "chats") ? "" : "hidden";
-  byId("tabApps").className = (t === "apps") ? "" : "hidden";
   byId("tabSupport").className = (t === "support") ? "" : "hidden";
   var btns = byId("tabs").getElementsByTagName("button");
   for (var i=0;i<btns.length;i++){
     btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-tab") === t ? "true" : "false");
   }
-  if (t === "apps") renderApps();
   if (t === "support") renderSupport();
 }
 
@@ -366,6 +376,7 @@ function setTab(t){
 function renderHome(){
   byId("nameCard").className = ST.nick ? "hidden" : "card";
   if (!ST.nick) byId("nickInput").value = "";
+  byId("myNumInput").value = ST.myNum || "";
   var host = byId("roomList");
   host.innerHTML = "";
   if (!ST.rooms.length){
@@ -382,8 +393,9 @@ function renderHome(){
       var sub = last ? (last.who || "رسالة") + ": " + (last.kind === "voice" ? "رسالة صوتية" : last.txt) : "لسه مفيش رسايل";
       if (sub.length > 60) sub = sub.slice(0, 60) + "…";
       var nb = r.unread ? " — " + r.unread + " جديد" : "";
-      b.innerHTML = "<b>" + esc(r.name || ("غرفة " + r.code)) + nb + "</b><span>" + esc(sub) + "</span>";
-      b.setAttribute("aria-label", (r.name || ("غرفة " + r.code)) + ". " + sub + (r.unread ? ". " + r.unread + " رسالة جديدة" : "") + ". افتحي الغرفة");
+      var label = r.name || ((r.kind === "dm") ? "محادثة برقم" : ("غرفة " + r.code));
+      b.innerHTML = "<b>" + esc(label) + nb + "</b><span>" + esc(sub) + "</span>";
+      b.setAttribute("aria-label", label + ". " + sub + (r.unread ? ". " + r.unread + " رسالة جديدة" : "") + ". افتحي المحادثة");
       b.onclick = function(){ openRoom(r.code); };
       host.appendChild(b);
     })(ST.rooms[i]);
@@ -403,39 +415,6 @@ function updateNetStat(){
   else if (NET.state === "off") txt += "مقفول";
   else txt += "مش متاح";
   el.textContent = txt;
-}
-
-/* ---------------- apps ---------------- */
-var APPS = [
-  { name:"تليجرام", pkg:"org.telegram.messenger", url:"https://t.me" },
-  { name:"تليجرام ويب", pkg:"org.telegram.messenger.web", url:"https://web.telegram.org" },
-  { name:"واتساب", pkg:"com.whatsapp", url:"https://wa.me" },
-  { name:"واتساب بزنس", pkg:"com.whatsapp.w4b", url:"https://wa.me" },
-  { name:"ماسنجر", pkg:"com.facebook.orca", url:"https://m.me" },
-  { name:"جوجل ميت", pkg:"com.google.android.apps.meetings", url:"https://meet.google.com" },
-  { name:"إيمو", pkg:"com.imo.android.imoim", url:"https://imo.im" }
-];
-function renderApps(){
-  var host = byId("appList");
-  host.innerHTML = "";
-  for (var i=0;i<APPS.length;i++){
-    (function(a){
-      var inst = false;
-      try{ inst = !!(window.Native && Native.hasApp && Native.hasApp(a.pkg)); }catch(e){}
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "appbtn";
-      b.innerHTML = "<span>" + a.name + "</span><span class=\"badge" + (inst ? "" : " off") + "\">" +
-                    (inst ? "مثبّت" : "مش مثبّت") + "</span>";
-      b.setAttribute("aria-label", a.name + (inst ? ". مثبّت. افتحي التطبيق" : ". مش مثبّت. هيفتح المتجر"));
-      b.onclick = function(){
-        var ok = false;
-        try{ ok = window.Native.openApp(a.pkg, a.url); }catch(e){}
-        say(ok ? ("فتحت " + a.name) : (a.name + " مش مثبّت، فتحت صفحته على النت"));
-      };
-      host.appendChild(b);
-    })(APPS[i]);
-  }
 }
 
 /* ---------------- support ---------------- */
@@ -458,8 +437,9 @@ function openRoom(code){
   r.unread = 0;
   save();
   netConnect(code);
+  if (r.kind === "dm" && !r.confirmed) invitePeer(r);
   show("room");
-  say("فتحت " + (r.name || ("غرفة " + code)));
+  say("فتحت " + (r.name || ((r.kind === "dm") ? "المحادثة" : ("غرفة " + code))));
 }
 function leaveRoomView(){
   if (RTC.state !== "idle") rtcHangup(true);
@@ -474,10 +454,13 @@ function leaveRoomView(){
 function renderRoom(){
   var r = curRoom();
   if (!r){ show("home"); return; }
-  byId("roomTitle").textContent = r.name || ("غرفة " + r.code);
-  byId("roomCode").textContent = r.code;
+  byId("roomTitle").textContent = r.name || ((r.kind === "dm") ? "محادثة" : ("غرفة " + r.code));
+  byId("roomCode").textContent = (r.kind === "dm")
+    ? (r.confirmed ? "محادثة برقم — متصلة" : "محادثة برقم — بتوصل")
+    : r.code;
   renderMsgs();
   byId("roomStat").textContent = netLine(r.code);
+  byId("btnGroupCall").className = (r.kind === "dm") ? "act hidden" : "act";
   updateRecBtn();
 }
 function netLine(code){
@@ -552,7 +535,7 @@ function sendText(){
   if (!t) { say("اكتبي الرسالة الأول"); return; }
   var ts = Date.now();
   inp.value = "";
-  sendSealed(r.code, { n:ST.nick, k:"text", x:t, ts:ts }, function(){
+  sendPayload(r.code, { n:ST.nick, k:"text", x:t, ts:ts }, function(){
     pushMsg(r.code, { who:ST.nick, mine:true, kind:"text", txt:t, ts:ts });
     renderMsgs();
     buzz(20);
@@ -610,6 +593,169 @@ function sendSealed(code, payload, onOk){
   }).catch(function(){ say("مش قادرة أشفر الرسالة، فمش هتبعتها"); });
 }
 
+/* ---------------- محادثة برقم الموبايل ----------------
+   الرقم بيتحول بصمة على الجهاز، والبصمة بتحدد عنوان المحادثة،
+   فمفيش رقم بيتكتب على الشبكة. والمفتاح مش من الرقم: الجهازين
+   بيتفقوا عليه بـ ECDH، والسيرفر بيشوف حروف مشفرة بس. */
+var MYKEY = null, MYPUB = null, ECDH_READY = null, NUMCACHE = {};
+
+function ecdhInit(){
+  if (!ENC) return Promise.reject(new Error("no-crypto"));
+  if (ECDH_READY) return ECDH_READY;
+  ECDH_READY = crypto.subtle.generateKey({ name:"ECDH", namedCurve:"P-256" }, true, ["deriveKey"])
+    .then(function(kp){
+      MYKEY = kp.privateKey;
+      return crypto.subtle.exportKey("jwk", kp.publicKey);
+    }).then(function(j){
+      MYPUB = { kty:"EC", crv:"P-256", x:j.x, y:j.y };
+    }).catch(function(e){ ECDH_READY = null; throw e; });
+  return ECDH_READY;
+}
+function sha256hex(s){
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function(buf){
+    var u = new Uint8Array(buf), out = "";
+    for (var i=0;i<u.length;i++) out += ("0" + u[i].toString(16)).slice(-2);
+    return out;
+  });
+}
+function normNum(v){
+  var s = String(v == null ? "" : v);
+  s = s.replace(/[٠-٩]/g, function(c){ return String(c.charCodeAt(0) - 1632); })
+       .replace(/[۰-۹]/g, function(c){ return String(c.charCodeAt(0) - 1776); })
+       .replace(/\D/g, "");
+  while (s.charAt(0) === "0") s = s.slice(1);
+  return s;
+}
+function numHash(d){
+  d = normNum(d);
+  if (NUMCACHE[d]) return NUMCACHE[d];
+  var p = sha256hex("waadhub-num-v1|" + d).then(function(h){ return h.slice(0,16); });
+  NUMCACHE[d] = p;
+  return p;
+}
+function pairHash(h1, h2){
+  var a = (h1 < h2) ? [h1, h2] : [h2, h1];
+  return sha256hex("waadhub-pair-v1|" + a[0] + "|" + a[1]).then(function(h){ return h.slice(0,20); });
+}
+function dmKey(code, peerPubJwk){
+  if (KEYC[code]) return KEYC[code];
+  var p = ecdhInit().then(function(){
+    return crypto.subtle.importKey("jwk", peerPubJwk, { name:"ECDH", namedCurve:"P-256" }, false, []);
+  }).then(function(pub){
+    return crypto.subtle.deriveKey({ name:"ECDH", public:pub }, MYKEY,
+      { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]);
+  });
+  KEYC[code] = p;
+  p.catch(function(){ if (KEYC[code] === p) delete KEYC[code]; });
+  return p;
+}
+function sendPayload(code, payload, onOk){
+  var r = roomByCode(code);
+  if (r && r.kind === "dm" && !r.confirmed){
+    r.queue = r.queue || [];
+    r.queue.push(payload);
+    save();
+    invitePeer(r);
+    if (onOk) onOk();
+    return;
+  }
+  sendSealed(code, payload, onOk);
+}
+function invitePeer(r){
+  if (!r || r.kind !== "dm" || !r.peerHash) return;
+  if (!NET.on()) return;
+  if (!MYKEY || !MYPUB){
+    ecdhInit().then(function(){ invitePeer(r); }).catch(function(){});
+    return;
+  }
+  publish("in/" + r.peerHash + "/inv", { t:"inv", pid:r.code, n:ST.nick, pub:MYPUB, from:ST.id });
+}
+function startDm(num){
+  if (!ST.nick){ say("اكتبي اسمك الأول"); setTab("chats"); byId("nickInput").focus(); return; }
+  if (!ST.myHash){ say("اكتبي رقمك في بياناتي الأول عشان الطرف التاني يقدر يرد عليك"); setTab("chats"); byId("myNumInput").focus(); return; }
+  num = normNum(num);
+  if (num.length < 8){ say("الرقم ناقص، اكتبيه بكود الدولة"); return; }
+  if (normNum(ST.myNum) === num){ say("الرقم ده رقمك انتي"); return; }
+  ecdhInit();
+  numHash(num).then(function(ph){
+    return pairHash(ph, ST.myHash).then(function(pid){
+      var r = roomByCode(pid);
+      if (!r){
+        r = { code:pid, name:num, kind:"dm", num:num, peerHash:ph, creator:true,
+              confirmed:false, queue:[], msgs:[] };
+        ST.rooms.push(r);
+        pushMsg(pid, { kind:"sys", txt:"فتحت محادثة برقم " + num + ". أول ما يفتح تطبيقه هتوصله.", ts:Date.now() });
+        save();
+        renderHome();
+      }
+      openRoom(pid);
+      say("فتحت المحادثة. أول ما يفتح تطبيقه هتوصله");
+    });
+  }).catch(function(){ say("مش قادرة أجهز المحادثة، جربي تاني"); });
+}
+function onInvite(m){
+  if (!m || !m.pid || !m.pub) return;
+  var r = roomByCode(m.pid);
+  if (r){
+    if (r.kind !== "dm") return;
+    if (!r.peerPub){ r.peerPub = m.pub; if (!r.confirmed) r.name = m.n || r.name; }
+    if (!r.confirmed) acceptInvite(r, m);
+    return;
+  }
+  var dmCount = 0;
+  for (var di=0; di<ST.rooms.length; di++){ if (ST.rooms[di].kind === "dm") dmCount++; }
+  if (dmCount >= 40){
+    var key = "inv:" + m.pid;
+    if (Date.now() - (NET.blockNotice[key] || 0) > 60000){
+      NET.blockNotice[key] = Date.now();
+      say("عندك محادثات كتير أوي، امسحي محادثة قديمة الأول");
+    }
+    return;
+  }
+  r = { code:m.pid, name:(m.n || "محادثة برقم"), kind:"dm", num:"", peerHash:"", creator:false,
+        confirmed:false, peerPub:m.pub, queue:[], msgs:[] };
+  ST.rooms.push(r);
+  pushMsg(r.code, { kind:"sys", txt:"وصلتك محادثة من " + (m.n || "شخص") + ". اكتبي ردك عادي.", ts:Date.now() });
+  save();
+  netSubRoom(m.pid);
+  renderHome();
+  buzz(300);
+  say("وصلتك محادثة جديدة من " + (m.n || "شخص"));
+  acceptInvite(r, m);
+}
+function acceptInvite(r, m){
+  dmKey(r.code, m.pub).then(function(){
+    r.confirmed = true;
+    if (m.n) r.name = m.n;
+    save();
+    publish("room/" + r.code + "/msg", { t:"hello", from:ST.id, n:ST.nick, pub:MYPUB });
+    if (ST.lastRoom === r.code){ renderHome(); if (SCREEN === "room") renderRoom(); }
+  }).catch(function(){
+    pushMsg(r.code, { kind:"sys", txt:"وصلت محادثة بس مش قادرة أجهز التشفير", ts:Date.now() });
+    if (ST.lastRoom === r.code && SCREEN === "room") renderMsgs();
+  });
+}
+function onHello(code, m){
+  var r = roomByCode(code);
+  if (!r || r.kind !== "dm" || !m.pub) return;
+  r.peerPub = m.pub;
+  dmKey(r.code, m.pub).then(function(){
+    r.confirmed = true;
+    if (m.n && (r.name === r.num || !r.name)) r.name = m.n;
+    save();
+    say("اتصلت المحادثة مع " + (r.name || "الطرف التاني"));
+    var q = r.queue || [];
+    r.queue = [];
+    for (var i=0;i<q.length;i++) sendSealed(r.code, q[i]);
+    if (ST.lastRoom === r.code){
+      renderHome();
+      if (SCREEN === "room") renderRoom();
+    }
+  }).catch(function(){
+    pushMsg(r.code, { kind:"sys", txt:"وصل رد المحادثة بس المفتاح مش اتفق، جربي تبعتي تاني", ts:Date.now() });
+  });
+}
+
 var REC_ON = false, REC_T0 = 0;
 function updateRecBtn(){
   var b = byId("btnRec");
@@ -639,7 +785,7 @@ function toggleRec(){
   if (!b64){ say("التسجيل فشل، جربي تاني"); return; }
   if (b64.length > 400000){ say("التسجيل طويل أوي، خليه أقصر من ١٥ ثانية"); return; }
   var vts = Date.now();
-  sendSealed(r.code, { n:ST.nick, k:"voice", a:b64, d:dur, ts:vts }, function(){
+  sendPayload(r.code, { n:ST.nick, k:"voice", a:b64, d:dur, ts:vts }, function(){
     pushMsg(r.code, { who:ST.nick, mine:true, kind:"voice", txt:"", b64:b64, ts:vts });
     renderMsgs();
     buzz(30);
@@ -658,27 +804,35 @@ function playVoice(m){
 
 
 /* ---------------- calls (WebRTC) ----------------
-   المكالمة بتمر بين الجهازين مباشرة والصوت فيها متشفر DTLS-SRTP،
-   والرسايل اللي بينهم للتنسيق بس (offer/answer/ice) ومش فيها محتوى. */
+   المكالمة بتمر بين الأجهزة مباشرة، والصوت فيها متشفر DTLS-SRTP،
+   والرسايل اللي بينهم للتنسيق بس (offer/answer/ice) ومش فيها محتوى.
+   المكالمة الجماعية شبكة: كل واحد بيوصل بكل واحد، وبتمشي مريحة لحد ٥ أشخاص. */
 var RTC_ICE = [
   { urls:"stun:stun.l.google.com:19302" },
   { urls:"stun:stun1.l.google.com:19302" },
   { urls:"turn:openrelay.metered.ca:80", username:"openrelayproject", credential:"openrelayproject" },
   { urls:"turn:openrelay.metered.ca:443", username:"openrelayproject", credential:"openrelayproject" }
 ];
-var RTC = { pc:null, local:null, remote:"", state:"idle", video:false, pend:[], pendOffer:null,
-            timer:0, t0:0, muted:false };
+var RTC = { conns:{}, local:null, state:"idle", video:false, group:false,
+            timer:0, ringTimer:0, t0:0, muted:false, audioSenders:[],
+            offer:null, offerFrom:"", closing:false };
 
-function rtcSend(s, extra){
+function rtcSendTo(pid, s, extra){
   if (!NET.code) return;
-  var m = { t:"call", s:s, from:ST.id, to:RTC.remote || "", n:ST.nick };
+  var m = { t:"call", s:s, from:ST.id, to:pid || "", n:ST.nick };
   if (extra) for (var k in extra) m[k] = extra[k];
   publish("room/" + NET.code + "/call", m);
 }
-function rtcPeerName(){
-  var p = NET.peers[RTC.remote];
+function peerName(pid){
+  var p = NET.peers[pid];
   return (p && p.n) ? p.n : "شخص";
 }
+function rtcCount(){
+  var n = 0;
+  for (var pid in RTC.conns){ if (RTC.conns[pid].connected) n++; }
+  return n;
+}
+function rtcFirstPeer(){ for (var pid in RTC.conns) return pid; return RTC.offerFrom || ""; }
 function rtcShow(on){
   byId("callOverlay").className = on ? "" : "hidden";
 }
@@ -688,15 +842,17 @@ function rtcBtn(id, on, cls){
 function rtcUi(state, text){
   RTC.state = state;
   var st = byId("callStat2");
-  if (st) st.textContent = text || "";
-  byId("callWho").textContent = (state === "idle") ? "مكالمة" :
-    ((RTC.video ? "مكالمة فيديو" : "مكالمة صوتية") + " — " + rtcPeerName());
+  if (st && text !== undefined) st.textContent = text || "";
+  var who = "مكالمة";
+  if (state !== "idle"){
+    if (RTC.group) who = "مكالمة جماعية";
+    else who = (RTC.video ? "مكالمة فيديو" : "مكالمة صوتية") + " — " + peerName(RTC.offerFrom || rtcFirstPeer());
+  }
+  byId("callWho").textContent = who;
   rtcBtn("btnCallAccept", state === "incoming", "act main");
   rtcBtn("btnCallReject", state === "incoming", "act warn");
-  rtcBtn("btnCallMute", state === "active" || state === "connecting", "act");
+  rtcBtn("btnCallMute", state === "active" || state === "connecting" || state === "calling", "act");
   rtcBtn("btnCallEnd", state !== "idle", "act warn");
-  var rv = byId("remoteVid");
-  if (rv) rv.className = "remotevid" + ((RTC.video && state === "active") ? "" : " hidden");
   if (state === "idle") rtcShow(false);
 }
 function rtcMedia(video){
@@ -705,137 +861,312 @@ function rtcMedia(video){
   }
   return navigator.mediaDevices.getUserMedia({ audio:true, video:!!video });
 }
-function rtcNewPc(){
+function rtcEnsureLocal(video){
+  if (RTC.local) return Promise.resolve(RTC.local);
+  return rtcMedia(video).then(function(st){ RTC.local = st; return st; });
+}
+function rtcAddLocal(pc){
+  if (!RTC.local) return;
+  try{
+    RTC.local.getTracks().forEach(function(t){
+      if (t.kind === "audio" && RTC.muted) return;
+      try{ pc.addTrack(t, RTC.local); }catch(e){}
+    });
+  }catch(e){}
+}
+function rtcAttach(pid, stream, video){
+  var c = RTC.conns[pid];
+  if (!c) return;
+  /* الصوت في عنصر لوحده ظاهر للماكينة دايماً، حتى في مكالمة الفيديو —
+     عشان أندرويد ميقفلش الصوت لما يكون الفيديو مخفي. */
+  if (!c.aud){
+    var a = document.createElement("audio");
+    a.autoplay = true;
+    a.setAttribute("playsinline", "");
+    byId("callAudios").appendChild(a);
+    c.aud = a;
+  }
+  try{ c.aud.srcObject = stream; }catch(e){}
+  try{ var pr = c.aud.play && c.aud.play(); if (pr && pr.catch) pr.catch(function(){}); }catch(e){}
+  if (video && !c.vid){
+    var v = document.createElement("video");
+    v.autoplay = true;
+    v.muted = true;
+    v.setAttribute("playsinline", "");
+    byId("callVideos").appendChild(v);
+    c.vid = v;
+    c.video = true;
+  }
+  if (c.vid){
+    try{ c.vid.srcObject = stream; }catch(e){}
+    try{ var pv = c.vid.play && c.vid.play(); if (pv && pv.catch) pv.catch(function(){}); }catch(e){}
+  }
+}
+function rtcNewPc(pid, video){
   var pc = new RTCPeerConnection({ iceServers: RTC_ICE });
   pc.onicecandidate = function(ev){
-    if (ev.candidate) rtcSend("ice", { c: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
+    if (ev.candidate) rtcSendTo(pid, "ice", { c: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
   };
   pc.ontrack = function(ev){
-    var rv = byId("remoteVid");
-    try{
-      if (rv && ev.streams && ev.streams[0]){ rv.srcObject = ev.streams[0]; if (rv.play) rv.play(); }
-    }catch(e){}
-    rtcConnected();
+    var stream = (ev.streams && ev.streams[0]) || null;
+    if (!stream && ev.track){
+      try{ stream = new MediaStream([ev.track]); }catch(e){ stream = null; }
+    }
+    var isVid = false;
+    try{ isVid = !!(ev.track && ev.track.kind === "video"); }catch(e2){}
+    if (stream) rtcAttach(pid, stream, !!(video || isVid));
+    rtcConnected(pid);
   };
   pc.onconnectionstatechange = function(){
-    if (pc.connectionState === "connected") rtcConnected();
-    else if (pc.connectionState === "failed") rtcHangup(true, "المكالمة فشلت");
+    if (pc.connectionState === "connected") rtcConnected(pid);
+    else if (pc.connectionState === "failed") rtcDropPeer(pid, "اتصال " + peerName(pid) + " وقع");
   };
-  RTC.pc = pc;
   return pc;
 }
-function rtcFlushIce(pc){
+function rtcFlushIce(pid){
+  var c = RTC.conns[pid];
+  if (!c || !c.pc) return Promise.resolve();
   var p = Promise.resolve();
-  while (RTC.pend.length){
-    (function(c){
+  while (c.pending.length){
+    (function(cand){
       p = p.then(function(){
-        try{ return pc.addIceCandidate(c); }catch(e){ return Promise.resolve(); }
+        try{ return c.pc.addIceCandidate(cand); }catch(e){ return Promise.resolve(); }
       });
-    })(RTC.pend.shift());
+    })(c.pending.shift());
   }
   return p;
 }
-function rtcConnected(){
-  if (RTC.state === "active") return;
+function rtcStatLine(){
+  var n = rtcCount();
+  var d = Math.floor((Date.now() - RTC.t0) / 1000);
+  var t = Math.floor(d/60) + ":" + ((d%60)<10?"0":"") + (d%60);
+  if (RTC.group) return "متصل — " + n + " " + (n === 1 ? "شخص" : "أشخاص") + " — " + t;
+  return "متصل — " + t;
+}
+function rtcAudio(on){
+  try{ if (window.Native && Native.callAudio) Native.callAudio(!!on); }catch(e){}
+}
+function rtcConnected(pid){
+  var c = RTC.conns[pid];
+  if (!c) return;
+  if (!c.connected){
+    c.connected = true;
+    sayAdd("اتصل " + peerName(pid));
+    buzz(40);
+  }
+  if (RTC.ringTimer){ clearTimeout(RTC.ringTimer); RTC.ringTimer = 0; }
+  if (RTC.state === "active"){
+    rtcUi("active", rtcStatLine());
+    return;
+  }
   RTC.state = "active";
   RTC.t0 = Date.now();
-  rtcUi("active", "متصل");
-  say("المكالمة بدأت مع " + rtcPeerName());
-  buzz(60);
+  rtcAudio(true);
+  rtcUi("active", rtcStatLine());
+  say(RTC.group ? "المكالمة الجماعية بدأت" : ("المكالمة بدأت مع " + peerName(pid)));
   if (RTC.timer) clearInterval(RTC.timer);
   RTC.timer = setInterval(function(){
     if (RTC.state !== "active") return;
-    var d = Math.floor((Date.now() - RTC.t0) / 1000);
-    byId("callStat2").textContent = "متصل — " + Math.floor(d/60) + ":" + ((d%60)<10?"0":"") + (d%60);
+    byId("callStat2").textContent = rtcStatLine();
   }, 1000);
 }
+function rtcDropPeer(pid, note, quiet){
+  var c = RTC.conns[pid];
+  if (!c) return;
+  delete RTC.conns[pid];
+  if (c.pc){ try{ c.pc.close(); }catch(e){} }
+  if (c.aud){
+    try{ c.aud.srcObject = null; }catch(e){}
+    if (c.aud.parentNode) c.aud.parentNode.removeChild(c.aud);
+  }
+  if (c.vid){
+    try{ c.vid.srcObject = null; }catch(e){}
+    if (c.vid.parentNode) c.vid.parentNode.removeChild(c.vid);
+  }
+  if (note) sayAdd(note);
+  if (!quiet && !RTC.closing && RTC.state !== "idle" && Object.keys(RTC.conns).length === 0){
+    rtcHangup(false, "المكالمة خلصت");
+  }
+}
 function rtcStop(){
+  RTC.closing = true;
+  rtcAudio(false);
   if (RTC.timer){ clearInterval(RTC.timer); RTC.timer = 0; }
+  if (RTC.ringTimer){ clearTimeout(RTC.ringTimer); RTC.ringTimer = 0; }
+  for (var pid in RTC.conns) rtcDropPeer(pid, null, true);
+  RTC.conns = {};
   if (RTC.local){ try{ RTC.local.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} }
   RTC.local = null;
-  if (RTC.pc){ try{ RTC.pc.close(); }catch(e){} }
-  RTC.pc = null;
-  RTC.pend = [];
-  RTC.pendOffer = null;
+  RTC.audioSenders = [];
   RTC.muted = false;
-  var rv = byId("remoteVid");
-  if (rv){ try{ rv.srcObject = null; }catch(e){} }
-  RTC.remote = "";
+  RTC.group = false;
   RTC.video = false;
+  RTC.offer = null;
+  RTC.offerFrom = "";
+  byId("btnCallMute").textContent = "كتم المايك";
   rtcUi("idle", "");
+  RTC.closing = false;
 }
 function rtcHangup(sendEnd, note){
-  if (sendEnd) rtcSend("end");
+  if (sendEnd){ for (var pid in RTC.conns) rtcSendTo(pid, "end"); }
   var was = RTC.state;
   rtcStop();
   if (note) say(note);
   else if (was !== "idle") say("المكالمة قفلت");
 }
-function callStart(video){
+function rtcCallPeer(pid, video, group){
+  if (!pid || pid === ST.id || RTC.conns[pid]) return Promise.resolve();
+  RTC.conns[pid] = { pc:null, pending:[], connected:false, video:!!video, aud:null, vid:null };
+  var pc = rtcNewPc(pid, !!video);
+  RTC.conns[pid].pc = pc;
+  rtcAddLocal(pc);
+  return pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).then(function(){
+    rtcSendTo(pid, "offer", { video:!!video, sdp:pc.localDescription, g:!!group });
+    return true;
+  }).catch(function(){ rtcDropPeer(pid); return false; });
+}
+function callStart(video, group){
   var r = curRoom();
   if (!r) return;
-  if (!NET.on()){ say("الاتصال بالغرفة مش شغال، استني شوية وحاولي تاني"); return; }
+  if (!NET.on()){ say("الاتصال مش شغال، استني شوية وحاولي تاني"); return; }
   if (RTC.state !== "idle"){ say("فيه مكالمة شغالة بالفعل"); return; }
-  var pid = "";
-  for (var id in NET.peers){ if (Date.now() - NET.peers[id].ts < 60000){ pid = id; break; } }
-  if (!pid){ say("مفيش حد تاني في الغرفة دلوقتي"); return; }
-  RTC.remote = pid; RTC.video = !!video;
+  var targets = [], now = Date.now();
+  for (var id in NET.peers){ if (now - NET.peers[id].ts < 60000) targets.push(id); }
+  if (!targets.length){ say("مفيش حد تاني في الغرفة دلوقتي. لو الغرفة جماعية استني الباقي"); return; }
+  if (!group) targets = targets.slice(0, 1);
+  RTC.group = !!group;
+  RTC.video = !!video;
+  RTC.offerFrom = targets[0];
   rtcShow(true);
-  rtcUi("calling", "بتتصل…");
-  say("بتتصل بـ " + rtcPeerName());
-  rtcMedia(video).then(function(st){
-    RTC.local = st;
-    var pc = rtcNewPc();
-    st.getTracks().forEach(function(t){ pc.addTrack(t, st); });
-    return pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).then(function(){
-      rtcSend("offer", { video: !!video, sdp: pc.localDescription });
-    });
+  rtcUi("calling", RTC.group ? ("بترن على " + targets.length + " أشخاص…") : "بتتصل…");
+  say(RTC.group ? ("بترن على " + targets.length + " أشخاص في الغرفة") : ("بتتصل بـ " + peerName(targets[0])));
+  rtcEnsureLocal(video).then(function(){
+    var jobs = [];
+    for (var i=0;i<targets.length;i++) jobs.push(rtcCallPeer(targets[i], video, RTC.group));
+    return Promise.all(jobs);
   }).catch(function(){
     say("محتاجة إذن الكاميرا والمايك. وافقي عليه الأول وجربي تاني");
     rtcStop();
   });
+  if (RTC.ringTimer) clearTimeout(RTC.ringTimer);
+  RTC.ringTimer = setTimeout(function(){
+    RTC.ringTimer = 0;
+    if (RTC.state !== "idle" && RTC.state !== "active" && rtcCount() === 0){
+      say("محدش رد على المكالمة");
+      rtcHangup(true);
+    }
+  }, 45000);
 }
-function callAccept(){
-  if (RTC.state !== "incoming" || !RTC.pendOffer) return;
-  var offer = RTC.pendOffer;
-  RTC.pendOffer = null;
-  rtcUi("connecting", "بترد…");
-  say("بترد على " + rtcPeerName());
-  rtcMedia(RTC.video).then(function(st){
-    RTC.local = st;
-    var pc = rtcNewPc();
-    st.getTracks().forEach(function(t){ pc.addTrack(t, st); });
+function rtcAcceptOffer(pid, offer, video){
+  return rtcEnsureLocal(video).then(function(){
+    if (!RTC.conns[pid]){
+      RTC.conns[pid] = { pc:null, pending:[], connected:false, video:!!video, aud:null, vid:null };
+    }
+    var pc = rtcNewPc(pid, !!video);
+    RTC.conns[pid].pc = pc;
+    rtcAddLocal(pc);
     return pc.setRemoteDescription(offer)
-      .then(function(){ return rtcFlushIce(pc); })
+      .then(function(){ return rtcFlushIce(pid); })
       .then(function(){ return pc.createAnswer(); })
       .then(function(a){ return pc.setLocalDescription(a); })
-      .then(function(){ rtcSend("answer", { sdp: pc.localDescription }); });
+      .then(function(){
+        rtcSendTo(pid, "answer", { sdp:pc.localDescription, g:RTC.group });
+        rtcUi("connecting", "بتوصل…");
+      });
+  });
+}
+function callAccept(){
+  var offer = RTC.offer;
+  if (RTC.state !== "incoming" || !offer) return;
+  var from = RTC.offerFrom;
+  RTC.offer = null;
+  rtcUi("connecting", "بترد…");
+  say("بترد على " + peerName(from));
+  rtcAcceptOffer(from, offer, RTC.video).then(function(){
+    if (RTC.group) rtcJoinOthers();
   }).catch(function(){
     say("محتاجة إذن الكاميرا والمايك");
     rtcHangup(true, "المكالمة اتقفلت");
   });
 }
+function rtcAutoJoin(m){
+  if (RTC.conns[m.from]) return;
+  rtcAcceptOffer(m.from, m.sdp, m.video).catch(function(){});
+}
+function rtcJoinOthers(){
+  var now = Date.now();
+  for (var id in NET.peers){
+    if (id === ST.id || RTC.conns[id]) continue;
+    if (now - NET.peers[id].ts > 60000) continue;
+    rtcCallPeer(id, RTC.video, true);
+  }
+}
 function callToggleMute(){
   if (!RTC.local) return;
   RTC.muted = !RTC.muted;
-  try{
-    RTC.local.getAudioTracks().forEach(function(t){ t.enabled = !RTC.muted; });
-  }catch(e){}
   byId("btnCallMute").textContent = RTC.muted ? "شغّلي المايك" : "كتم المايك";
-  say(RTC.muted ? "المايك مكتوم" : "المايك شغال");
+  if (RTC.muted){
+    /* بنفصل المايك فعلاً بدل ما نخفيه، وبنفضل ماسكين مسار الصوت
+       عشان الرجوع يبقى مسار جديد نضيف. */
+    RTC.audioSenders = [];
+    for (var pid in RTC.conns){
+      var c = RTC.conns[pid], found = null;
+      try{
+        if (c.pc && c.pc.getSenders){
+          var l = c.pc.getSenders();
+          for (var i=0;i<l.length;i++){
+            if (l[i] && l[i].track && l[i].track.kind === "audio"){ found = l[i]; break; }
+          }
+        }
+      }catch(e){}
+      if (found) RTC.audioSenders.push(found);
+    }
+    for (var s=0;s<RTC.audioSenders.length;s++){
+      try{ RTC.audioSenders[s].replaceTrack(null); }catch(e){}
+    }
+    try{
+      RTC.local.getAudioTracks().forEach(function(t){
+        try{ t.stop(); }catch(e){}
+        try{ RTC.local.removeTrack(t); }catch(e){}
+      });
+    }catch(e){}
+    say("المايك مكتوم");
+    return;
+  }
+  say("بشغل المايك…");
+  rtcMedia(false).then(function(st){
+    var t = st.getAudioTracks()[0];
+    if (!t) throw new Error("no-track");
+    try{ RTC.local.addTrack(t); }catch(e){}
+    var jobs = [];
+    for (var i=0;i<RTC.audioSenders.length;i++){
+      try{ jobs.push(RTC.audioSenders[i].replaceTrack(t)); }catch(e){}
+    }
+    return Promise.all(jobs);
+  }).then(function(){
+    say("المايك شغال تاني");
+    buzz(20);
+  }).catch(function(){
+    RTC.muted = false;
+    byId("btnCallMute").textContent = "كتم المايك";
+    say("مش قادرة أشغل المايك، جربي تاني");
+  });
 }
 function callIncoming(m){
   if (m.from === ST.id) return;
   if (RTC.state !== "idle"){
-    rtcSend("busy");
+    if (RTC.group && m.g && m.s === "offer"){ rtcAutoJoin(m); return; }
+    if (RTC.conns[m.from]) return;
+    rtcSendTo(m.from, "busy");
     return;
   }
-  RTC.remote = m.from;
+  RTC.offerFrom = m.from;
   RTC.video = !!m.video;
-  RTC.pendOffer = m.sdp;
+  RTC.group = !!m.g;
+  RTC.offer = m.sdp;
   rtcShow(true);
-  rtcUi("incoming", "مكالمة من " + (m.n || "شخص"));
-  say("مكالمة " + (m.video ? "فيديو " : "") + "من " + (m.n || "شخص") + ". اضغطي رد عشان تردي، أو رفض");
+  rtcUi("incoming", (m.g ? "مكالمة جماعية" : (m.video ? "مكالمة فيديو" : "مكالمة صوتية")) + " من " + (m.n || "شخص"));
+  say((m.g ? "مكالمة جماعية " : "مكالمة ") + (m.video ? "فيديو " : "") + "من " + (m.n || "شخص") + ". اضغطي رد عشان تردي، أو رفض");
   buzz(400);
 }
 function callSignal(m){
@@ -852,18 +1183,42 @@ function callSignal(m){
     }
     return;
   }
-  if (m.s === "offer") callIncoming(m);
-  else if (m.s === "answer"){ if (RTC.pc) RTC.pc.setRemoteDescription(m.sdp).then(function(){ rtcFlushIce(RTC.pc); }); }
-  else if (m.s === "ice"){ if (RTC.pc && RTC.pc.remoteDescription) { try{ RTC.pc.addIceCandidate(m.c); }catch(e){} } else RTC.pend.push(m.c); }
-  else if (m.s === "busy"){ say("الطرف التاني مشغول"); rtcHangup(false); }
-  else if (m.s === "end"){ rtcHangup(false, "الطرف التاني قفل المكالمة"); }
+  var c = RTC.conns[m.from];
+  if (m.s === "offer"){ callIncoming(m); return; }
+  if (m.s === "answer"){
+    if (c && c.pc && c.pc.setRemoteDescription){
+      c.pc.setRemoteDescription(m.sdp).then(function(){ rtcFlushIce(m.from); }).catch(function(){});
+    }
+    return;
+  }
+  if (m.s === "ice"){
+    if (c && c.pc && c.pc.remoteDescription){ try{ c.pc.addIceCandidate(m.c); }catch(e){} }
+    else if (c){ c.pending.push(m.c); }
+    return;
+  }
+  if (m.s === "busy"){
+    if (RTC.group){
+      sayAdd(peerName(m.from) + " مشغول");
+      rtcDropPeer(m.from);
+    } else {
+      say("الطرف التاني مشغول");
+      rtcHangup(false);
+    }
+    return;
+  }
+  if (m.s === "end"){
+    if (!c){ return; }
+    var nm = peerName(m.from);
+    rtcDropPeer(m.from, nm + " خرج من المكالمة");
+    if (RTC.state !== "idle") rtcUi(RTC.state === "active" ? "active" : "connecting", rtcStatLine());
+  }
 }
 
 /* ---------------- info ---------------- */
 function renderInfo(){
   var r = curRoom();
   if (!r){ show("home"); return; }
-  byId("infoCode").textContent = r.code;
+  byId("infoCode").textContent = (r.kind === "dm") ? "محادثة برقم" : r.code;
   var host = byId("peerList");
   host.innerHTML = "";
   var now = Date.now();
@@ -920,6 +1275,10 @@ function toggleBlock(code, pid, pname){
 function sayCode(){
   var r = curRoom();
   if (!r) return;
+  if (r.kind === "dm"){
+    say("المحادثة دي برقم موبايل، مفيش فيها كود. لو عايزة تجمعي أكتر من شخص اعملي غرفة وابعتيلهم الكود.");
+    return;
+  }
   var spaced = r.code.split("").join(" ");
   say("كود الغرفة " + spaced);
 }
@@ -930,14 +1289,16 @@ NET.on = function(){ return NET.state === "on"; };
 
 function netConnect(code){
   NET.code = code;
-  if (NET.state === "unavailable") return;
-  if (typeof mqtt === "undefined"){ NET.state = "unavailable"; updateNetStat(); return; }
+  netEnsure();
   if (NET.c && NET.c.connected){
     netSubAll(code);
     netPublish("room/" + code + "/presence", { t:"join", id:ST.id, n:ST.nick });
     startHb();
-    return;
   }
+}
+function netEnsure(){
+  if (NET.state === "unavailable") return;
+  if (typeof mqtt === "undefined"){ NET.state = "unavailable"; updateNetStat(); return; }
   if (NET.c) return;
   NET.state = "connecting";
   updateNetStat();
@@ -951,6 +1312,7 @@ function netConnect(code){
   NET.c.on("connect", function(){
     NET.state = "on";
     updateNetStat();
+    subInbox();
     if (NET.code){
       netSubAll(NET.code);
       netPublish("room/" + NET.code + "/presence", { t:"join", id:ST.id, n:ST.nick });
@@ -963,14 +1325,22 @@ function netConnect(code){
   NET.c.on("message", onMqtt);
 }
 
-function netSubAll(code){
-  if (!NET.c) return;
+function subInbox(){
+  if (!ST.myHash || !NET.c || !NET.c.connected) return;
+  try{ NET.c.subscribe(BASE + "in/" + ST.myHash + "/inv"); }catch(e){}
+}
+function netSubRoom(code){
+  if (!NET.c || !code) return;
   try{
     NET.c.subscribe(BASE + "room/" + code + "/msg");
-    NET.c.subscribe(BASE + "room/" + code + "/presence");
     NET.c.subscribe(BASE + "room/" + code + "/ctl");
     NET.c.subscribe(BASE + "room/" + code + "/call");
   }catch(e){}
+}
+function netSubAll(code){
+  if (!NET.c) return;
+  netSubRoom(code);
+  try{ NET.c.subscribe(BASE + "room/" + code + "/presence"); }catch(e){}
 }
 function netLeave(){
   if (NET.code && NET.c && NET.c.connected){
@@ -994,6 +1364,8 @@ function startHb(){
   NET.hb = setInterval(function(){
     if (NET.code && NET.c && NET.c.connected){
       netPublish("room/" + NET.code + "/presence", { t:"hb", id:ST.id, n:ST.nick });
+      var r = roomByCode(ST.lastRoom);
+      if (r && r.kind === "dm" && !r.confirmed) invitePeer(r);
     }
   }, 15000);
 }
@@ -1005,11 +1377,13 @@ function onMqtt(topic, payload){
   try{ m = JSON.parse(payload.toString()); }catch(e){ return; }
   if (!m) return;
   var rest = topic.slice(BASE.length).split("/");
+  if (rest[0] === "in"){ if (rest[2] === "inv") onInvite(m); return; }
   if (rest[0] !== "room" || !rest[1]) return;
   var code = rest[1];
   var kind = rest[2];
 
   if (kind === "presence"){
+    if (code !== NET.code) return;
     if (m.id === ST.id || !m.id) return;
     if (m.t === "leave"){ delete NET.peers[m.id]; }
     else { NET.peers[m.id] = { n: m.n || "شخص", ts: Date.now() }; }
@@ -1018,7 +1392,7 @@ function onMqtt(topic, payload){
     return;
   }
 
-  if (kind === "call"){ callSignal(m); return; }
+  if (kind === "call"){ if (code === NET.code) callSignal(m); return; }
 
   if (kind === "ctl"){
     if (m.to && m.to !== ST.id) return;
@@ -1044,6 +1418,13 @@ function onMqtt(topic, payload){
     publish("room/" + code + "/ctl", { t:"block", from:ST.id, to:m.from, on:true, n:ST.nick });
     return;
   }
+
+  if (code === NET.code){
+    var oldPeer = NET.peers[m.from];
+    NET.peers[m.from] = { n: m.n || (oldPeer && oldPeer.n) || "شخص", ts: Date.now() };
+  }
+
+  if (m.t === "hello"){ onHello(code, m); return; }
 
   if (!m.e || !m.iv || !m.d){
     pushMsg(code, { kind:"sys", txt:"وصلت رسالة قديمة من غير تشفير، وهي مش مفتوحة", ts:Date.now() });
@@ -1085,11 +1466,43 @@ byId("tabs").addEventListener("click", function(ev){
 byId("btnSaveNick").addEventListener("click", function(){
   var v = byId("nickInput").value.trim();
   if (!v){ say("اكتبي اسمك الأول"); byId("nickInput").focus(); return; }
+  var rawNum = byId("myNumInput").value.trim();
+  var num = normNum(rawNum);
+  if (rawNum && num.length < 8){ say("رقمك ناقص، اكتبيه بكود الدولة من غير +"); byId("myNumInput").focus(); return; }
   ST.nick = v;
   save();
   renderHome();
-  say("تم حفظ الاسم، " + v);
+  say("تم الحفظ، " + v);
   if (NET.code){ netPublish("room/" + NET.code + "/presence", { t:"join", id:ST.id, n:ST.nick }); }
+  if (!num) return;
+  if (num === normNum(ST.myNum)) return;
+  numHash(num).then(function(h){
+    ST.myNum = num;
+    ST.myHash = h;
+    save();
+    netEnsure();
+    subInbox();
+  });
+});
+byId("btnMyData").addEventListener("click", function(){
+  byId("nameCard").className = "card";
+  byId("nickInput").value = ST.nick || "";
+  byId("myNumInput").value = ST.myNum || "";
+  byId("nickInput").focus();
+  say("بياناتك. اسمك ورقمك");
+});
+byId("btnDmNum").addEventListener("click", function(){
+  if (!ST.nick){ say("اكتبي اسمك الأول"); byId("nickInput").focus(); return; }
+  if (!ST.myHash){ say("اكتبي رقمك في بياناتي الأول عشان الطرف التاني يقدر يرد عليك"); byId("myNumInput").focus(); return; }
+  byId("dmCard").className = "card";
+  byId("dmInput").value = "";
+  byId("dmInput").focus();
+  say("اكتبي رقم موبايل الطرف التاني بكود الدولة");
+});
+byId("btnDoDm").addEventListener("click", function(){
+  var v = byId("dmInput").value;
+  byId("dmCard").className = "card hidden";
+  startDm(v);
 });
 
 function joinCode(code){
@@ -1135,8 +1548,9 @@ byId("btnDoJoin").addEventListener("click", function(){
   joinCode(code);
 });
 
-byId("btnVoiceCall").addEventListener("click", function(){ callStart(false); });
-byId("btnVideoCall").addEventListener("click", function(){ callStart(true); });
+byId("btnVoiceCall").addEventListener("click", function(){ callStart(false, false); });
+byId("btnVideoCall").addEventListener("click", function(){ callStart(true, false); });
+byId("btnGroupCall").addEventListener("click", function(){ callStart(false, true); });
 byId("btnCallAccept").addEventListener("click", callAccept);
 byId("btnCallReject").addEventListener("click", function(){ rtcHangup(true, "رفضت المكالمة"); });
 byId("btnCallEnd").addEventListener("click", function(){ rtcHangup(true); });
@@ -1188,15 +1602,20 @@ byId("btnWaBlock").addEventListener("click", function(){
 
 /* ---------------- init ---------------- */
 byId("nickInput").value = ST.nick || "";
+byId("myNumInput").value = ST.myNum || "";
 renderHome();
 setTab("chats");
 show("home");
 if (!ST.nick){
-  setTimeout(function(){ say("أهلاً بيكي في مركز التواصل. اكتبي اسمك الأول عشان أبدأ."); }, 600);
+  setTimeout(function(){ say("أهلاً بيكي في مركز التواصل. اكتبي اسمك ورقمك عشان أبدأ."); }, 600);
 } else {
   setTimeout(function(){ say("أهلاً بيكي يا " + ST.nick); }, 500);
 }
-if (netConnect) { /* connection opens with the first room */ }
+if (ENC && ST.myNum && !ST.myHash){
+  numHash(ST.myNum).then(function(h){ ST.myHash = h; save(); netEnsure(); subInbox(); });
+} else if (ST.myHash){
+  netEnsure();
+}
 </script>
 </body>
 </html>
