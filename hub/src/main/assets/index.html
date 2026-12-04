@@ -168,7 +168,7 @@
 
       <div class="card">
         <h2>عن التطبيق</h2>
-        <div class="help" id="aboutLine">مركز التواصل — محادثات بين جهازين، رسايل صوتية، ومنع للطرف الآخر، وكله بالصوت.</div>
+        <div class="help" id="aboutLine">مركز التواصل — محادثات مشفرة بين جهازين، رسايل صوتية، ومنع للطرف الآخر، وكله بالصوت.</div>
         <div class="stat" id="versionLine"></div>
       </div>
     </div>
@@ -223,6 +223,7 @@
       <div class="help">
         منع الطرف الآخر بيمنع رسايله، والرسايل الصوتية، وأي طلب مكالمة أو كاميرا أو موقع يوصلك منه في الغرفة.
         اللي بيمنع الرسايل والرسايل الصوتية هو التطبيق؛ المكالمات والكاميرا والمواقع اللي برّاه بتتمنع من جوه تليجرام أو واتساب.
+        والرسايل كلها متقفلة على الموبايل بمفتاح كود الغرفة، فالسيرفر بيشوف حروف مشفرة بس.
       </div>
     </div>
 
@@ -239,7 +240,7 @@
 "use strict";
 
 var LS = "hub_v1";
-var VERSION = "1.0";
+var VERSION = "1.1";
 var MQ_URL = "wss://broker.emqx.io:8084/mqtt";
 var BASE = "waadhub/v1/";
 var APP_VER = "1.0";
@@ -519,13 +520,64 @@ function sendText(){
   if (!r || !NET.on()) { say("الاتصال مش شغال، استني شوية"); return; }
   var t = inp.value.trim();
   if (!t) { say("اكتبي الرسالة الأول"); return; }
-  var m = { t:"m", from:ST.id, n:ST.nick, k:"text", x:t, ts:Date.now() };
-  publish("room/" + r.code + "/msg", m);
+  var ts = Date.now();
   inp.value = "";
-  var local = { who:ST.nick, mine:true, kind:"text", txt:t, ts:m.ts };
-  pushMsg(r.code, local);
-  renderMsgs();
-  buzz(20);
+  sendSealed(r.code, { n:ST.nick, k:"text", x:t, ts:ts }, function(){
+    pushMsg(r.code, { who:ST.nick, mine:true, kind:"text", txt:t, ts:ts });
+    renderMsgs();
+    buzz(20);
+  });
+}
+
+
+/* ---------------- end-to-end encryption ----------------
+   الرسالة بتتقفل على الموبايل قبل ما تسيب الجهاز (AES-GCM).
+   كود الغرفة هو المفتاح، والسيرفر مش بيشوف غير حروف مشفرة. */
+var KEYC = {};
+var ENC = !!(window.crypto && window.crypto.subtle);
+function b64buf(u8){
+  var s = "", CH = 0x8000;
+  for (var i=0;i<u8.length;i+=CH){ s += String.fromCharCode.apply(null, u8.subarray(i, i+CH)); }
+  return btoa(s);
+}
+function bufb64(b){
+  var s = atob(b), u = new Uint8Array(s.length);
+  for (var i=0;i<s.length;i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+function keyFor(code){
+  if (KEYC[code]) return KEYC[code];
+  var p = crypto.subtle.importKey("raw", new TextEncoder().encode("waadhub|" + code), "PBKDF2", false, ["deriveKey"])
+    .then(function(base){
+      return crypto.subtle.deriveKey(
+        { name:"PBKDF2", salt: new TextEncoder().encode("waadhub-e2e-v1"), iterations:120000, hash:"SHA-256" },
+        base, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]);
+    });
+  KEYC[code] = p;
+  return p;
+}
+function seal(code, obj){
+  if (!ENC) return Promise.reject(new Error("no-crypto"));
+  return keyFor(code).then(function(k){
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name:"AES-GCM", iv:iv }, k,
+      new TextEncoder().encode(JSON.stringify(obj)))
+      .then(function(ct){ return { e:"1", iv: b64buf(iv), d: b64buf(new Uint8Array(ct)) }; });
+  });
+}
+function unseal(code, env){
+  if (!ENC) return Promise.reject(new Error("no-crypto"));
+  return keyFor(code).then(function(k){
+    return crypto.subtle.decrypt({ name:"AES-GCM", iv: bufb64(env.iv) }, k, bufb64(env.d));
+  }).then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
+}
+function sendSealed(code, payload, onOk){
+  if (!ENC){ say("التشفير مش متاح على الجهاز ده، ومش هبعت رسالة من غير تشفير"); return; }
+  seal(code, payload).then(function(env){
+    env.from = ST.id;
+    publish("room/" + code + "/msg", env);
+    if (onOk) onOk();
+  }).catch(function(){ say("مش قادرة أشفر الرسالة، فمش هتبعتها"); });
 }
 
 var REC_ON = false, REC_T0 = 0;
@@ -556,13 +608,13 @@ function toggleRec(){
   var dur = Math.round((Date.now() - REC_T0) / 1000);
   if (!b64){ say("التسجيل فشل، جربي تاني"); return; }
   if (b64.length > 400000){ say("التسجيل طويل أوي، خليه أقصر من ١٥ ثانية"); return; }
-  publish("room/" + r.code + "/msg", {
-    t:"m", from:ST.id, n:ST.nick, k:"voice", a:b64, d:dur, ts:Date.now()
+  var vts = Date.now();
+  sendSealed(r.code, { n:ST.nick, k:"voice", a:b64, d:dur, ts:vts }, function(){
+    pushMsg(r.code, { who:ST.nick, mine:true, kind:"voice", txt:"", b64:b64, ts:vts });
+    renderMsgs();
+    buzz(30);
+    say("اتبعثت الرسالة الصوتية المشفرة");
   });
-  pushMsg(r.code, { who:ST.nick, mine:true, kind:"voice", txt:"", b64:b64, ts:Date.now() });
-  renderMsgs();
-  buzz(30);
-  say("اتبعثت الرسالة الصوتية");
 }
 
 function playVoice(m){
@@ -757,17 +809,27 @@ function onMqtt(topic, payload){
     return;
   }
 
-  var mm = { who: m.n || "شخص", mine:false, kind:(m.k === "voice" ? "voice" : "text"),
-             txt:(m.x || ""), b64:(m.a || ""), ts:(m.ts || Date.now()) };
-  pushMsg(code, mm);
-  var r = roomByCode(code);
-  var open = (SCREEN === "room" && ST.lastRoom === code);
-  if (!open && r) r.unread = (r.unread || 0) + 1;
-  save();
-  if (open) renderMsgs(); else renderHome();
-  buzz(25);
-  if (mm.kind === "voice") sayAdd("رسالة صوتية من " + mm.who);
-  else sayAdd("من " + mm.who + ": " + mm.txt);
+  if (!m.e || !m.iv || !m.d){
+    pushMsg(code, { kind:"sys", txt:"وصلت رسالة قديمة من غير تشفير، وهي مش مفتوحة", ts:Date.now() });
+    refreshIfOpen(code);
+    return;
+  }
+  unseal(code, m).then(function(p){
+    var mm = { who: p.n || "شخص", mine:false, kind:(p.k === "voice" ? "voice" : "text"),
+               txt:(p.x || ""), b64:(p.a || ""), ts:(p.ts || Date.now()) };
+    pushMsg(code, mm);
+    var r = roomByCode(code);
+    var open = (SCREEN === "room" && ST.lastRoom === code);
+    if (!open && r) r.unread = (r.unread || 0) + 1;
+    save();
+    if (open) renderMsgs(); else renderHome();
+    buzz(25);
+    if (mm.kind === "voice") sayAdd("رسالة صوتية من " + mm.who);
+    else sayAdd("من " + mm.who + ": " + mm.txt);
+  }).catch(function(){
+    pushMsg(code, { kind:"sys", txt:"وصلت رسالة مشفرة، بس المفتاح مختلف — مش قادرة أفتحها", ts:Date.now() });
+    refreshIfOpen(code);
+  });
 }
 
 function refreshIfOpen(code){
