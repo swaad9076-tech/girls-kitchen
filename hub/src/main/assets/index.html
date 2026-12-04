@@ -311,7 +311,7 @@
 "use strict";
 
 var LS = "hub_v1";
-var VERSION = "1.5";
+var VERSION = "1.6";
 var MQ_URL = "wss://broker.emqx.io:8084/mqtt";
 var BASE = "waadhub/v1/";
 var APP_VER = "1.0";
@@ -1767,8 +1767,14 @@ function applyIncoming(code, m, p){
   if (!open) rr.unread = (rr.unread || 0) + 1;
   save();
   if (open) renderMsgs(); else renderHome();
-  snd("msg");
-  buzz(25);
+  var bg = false;
+  try{ bg = !!(window.Native && Native.appForeground && !Native.appForeground()); }catch(e){}
+  if (bg){
+    try{ if (Native.msgNotify) Native.msgNotify(mm.who, mm.kind === "voice" ? "بعتلك رسالة صوتية" : mm.txt); }catch(e){}
+  } else {
+    snd("msg");
+    buzz(25);
+  }
   if (mm.kind === "voice") sayAdd("رسالة صوتية من " + mm.who);
   else sayAdd("من " + mm.who + ": " + mm.txt);
 }
@@ -1961,6 +1967,7 @@ byId("myAboutInput").value = ST.about || "";
 renderHome();
 setTab("chats");
 show("home");
+try{ if (window.Native && Native.keepAlive) Native.keepAlive(true); }catch(e){}
 if (!ST.nick){
   setTimeout(function(){ say("أهلاً بيكي في مركز التواصل. اكتبي اسمك ورقمك عشان أبدأ."); }, 600);
 } else {

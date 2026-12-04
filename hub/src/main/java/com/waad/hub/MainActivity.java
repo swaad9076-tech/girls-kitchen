@@ -32,9 +32,11 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int REQ_MIC = 71;
+    private static final int REQ_NOTIF = 73;
     private static final int REQ_MEDIA = 72;
     private PermissionRequest pendingMedia;
 
+    private static volatile boolean appFg = false;
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsReady = false;
@@ -170,6 +172,31 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+
+        @JavascriptInterface
+        public void keepAlive(boolean on) {
+            if (on) {
+                askNotifPermission();
+                KeepService.start(MainActivity.this);
+            } else {
+                KeepService.stop(MainActivity.this);
+            }
+        }
+
+        @JavascriptInterface
+        public boolean appForeground() { return appFg; }
+
+        @JavascriptInterface
+        public boolean notifAllowed() {
+            if (Build.VERSION.SDK_INT < 33) return true;
+            return checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void msgNotify(String who, String text) {
+            KeepService.showMessage(MainActivity.this, who, text);
+        }
 
         @JavascriptInterface
         public void speak(String text) {
@@ -377,12 +404,30 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("(window.appBack ? appBack() : false)", value -> {
-            if (!"true".equals(value)) finish();
+            if (!"true".equals(value)) moveTaskToBack(true);
         });
+    }
+
+    private void askNotifPermission() {
+        try {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(
+                        new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIF));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    @Override
+    protected void onResume() {
+        appFg = true;
+        super.onResume();
     }
 
     @Override
     protected void onPause() {
+        appFg = false;
         stopRecorderQuietly();
         stopRingQuietly();
         super.onPause();
