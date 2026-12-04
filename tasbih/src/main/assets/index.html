@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>سبحة إلكترونية</title>
+<style>
+  :root{
+    --bg:#F4FBF8; --card:#FFFFFF; --ink:#12332C; --muted:#5C7A72;
+    --main:#0F6B5C; --main2:#0B5145; --soft:#DFF0EA; --warn:#A03B2E;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--ink); }
+  body{ font-family:"Noto Naskh Arabic","Droid Arabic Naskh",system-ui,sans-serif; }
+  #app{ max-width:760px; margin:0 auto; padding:10px 14px 26px; }
+  button{ font-family:inherit; }
+  .top{ display:flex; align-items:center; gap:10px; padding:6px 0 10px; }
+  .top h1{ font-size:22px; margin:0; flex:1; color:var(--main2); }
+  .iconbtn{
+    background:var(--soft); color:var(--main2); border:2px solid var(--main);
+    border-radius:14px; padding:12px 14px; font-size:18px; font-weight:700; min-height:52px;
+  }
+  .iconbtn:focus-visible, .tabs button:focus-visible, .act:focus-visible, .tap:focus-visible,
+  .opt:focus-visible{ outline:4px solid #E0A100; outline-offset:3px; }
+  .tabs{ display:flex; gap:8px; margin:6px 0 12px; }
+  .tabs button{
+    flex:1; padding:14px 6px; border-radius:16px; border:2px solid #CBDDD6;
+    background:#fff; color:var(--ink); font-size:19px; font-weight:700; min-height:58px;
+  }
+  .tabs button[aria-pressed="true"]{ background:var(--main); border-color:var(--main2); color:#fff; }
+  .tap{
+    display:block; width:100%; text-align:center; border:0; border-radius:26px;
+    background:linear-gradient(180deg,#FFFFFF,#EAF7F2); color:var(--ink);
+    box-shadow:0 6px 0 #CFE4DC, 0 10px 24px rgba(15,107,92,.12);
+    padding:26px 18px 30px; margin:0 0 16px; min-height:300px;
+  }
+  .tap:active{ transform:translateY(3px); box-shadow:0 3px 0 #CFE4DC; }
+  .dhikr{ font-size:38px; font-weight:800; color:var(--main2); line-height:1.5; }
+  .count{ font-size:104px; font-weight:800; line-height:1.05; color:var(--main); margin:6px 0 2px; }
+  .of{ font-size:20px; color:var(--muted); }
+  .meta{ display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+  .pill{ background:var(--soft); color:var(--main2); border-radius:999px; padding:8px 14px; font-size:17px; font-weight:700; }
+  .row{ display:flex; gap:10px; margin:10px 0; }
+  .act{
+    flex:1; border-radius:16px; border:2px solid #CBDDD6; background:#fff;
+    color:var(--ink); font-size:19px; font-weight:700; padding:16px 10px; min-height:60px;
+  }
+  .act.main{ background:var(--main); border-color:var(--main2); color:#fff; }
+  .act.warn{ border-color:var(--warn); color:var(--warn); }
+  .act:active{ filter:brightness(.96); }
+  .card{ background:var(--card); border-radius:20px; padding:16px; margin:12px 0; box-shadow:0 2px 10px rgba(18,51,44,.08); }
+  .card h2{ font-size:21px; margin:0 0 8px; color:var(--main2); }
+  .help{ font-size:17px; color:var(--muted); line-height:1.7; margin:6px 0 0; }
+  .opt{
+    display:block; width:100%; text-align:right; background:#fff; border:2px solid #CBDDD6;
+    border-radius:14px; padding:15px 16px; font-size:19px; color:var(--ink); margin:8px 0; min-height:58px;
+  }
+  .opt[aria-pressed="true"]{ background:var(--main); border-color:var(--main2); color:#fff; }
+  .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <h1 id="ttl">سبحة إلكترونية</h1>
+    <button class="iconbtn" id="btnSettings" type="button">الإعدادات</button>
+  </div>
+
+  <div id="mainView">
+    <div class="tabs" id="tabs" role="group" aria-label="اختيار الذكر"></div>
+
+    <button class="tap" id="tapArea" type="button">
+      <div class="dhikr" id="dhikrName">سبحان الله</div>
+      <div class="count" id="count" aria-live="polite" aria-atomic="true">0</div>
+      <div class="of" id="targetLine">الهدف 33</div>
+      <div class="meta">
+        <span class="pill" id="roundPill">الجولة 0</span>
+        <span class="pill" id="totalPill">إجمالي الذكر 0</span>
+      </div>
+    </button>
+
+    <div class="row">
+      <button class="act main" id="btnSpeak" type="button">قولي العدد</button>
+      <button class="act" id="btnResetOne" type="button">تصفير الذكر ده</button>
+    </div>
+    <div class="row">
+      <button class="act warn" id="btnResetAll" type="button">تصفير كل السبحة</button>
+    </div>
+
+    <div class="card">
+      <h2>إجمالي كل الأذكار</h2>
+      <div class="help" id="grandLine">0 تسبيحة</div>
+    </div>
+  </div>
+
+  <div id="settingsView" class="hidden">
+    <div class="card">
+      <h2>الهدف في كل ذكر</h2>
+      <div id="targetOpts"></div>
+      <div class="help">لما توصل للهدف بتسمعي إن الجولة خلصت، والعدد بيرجع من صفر لوحده.</div>
+    </div>
+
+    <div class="card">
+      <h2>الصوت</h2>
+      <div id="voiceOpts"></div>
+      <div class="help" id="voiceHelp">لو قارئ الشاشة شغال، السبحة بتسيب الكلام له عشان ما يتكلموش مع بعض.</div>
+    </div>
+
+    <div class="card">
+      <h2>الاهتزاز</h2>
+      <div id="vibOpts"></div>
+      <div class="help">اهتزاز قصير مع كل ضغطة، واهتزاز أطول لما الجولة تخلص.</div>
+    </div>
+
+    <div class="row">
+      <button class="act" id="btnBack" type="button">رجوع للسبحة</button>
+    </div>
+  </div>
+
+  <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+</div>
+
+<script>
+"use strict";
+
+var LS = "tasbih_v1";
+var DHIKR = [
+  { id:"s", name:"سبحان الله" },
+  { id:"h", name:"الحمد لله" },
+  { id:"k", name:"الله أكبر" }
+];
+
+function blank(){ return { n:0, rounds:0, total:0 }; }
+function defState(){
+  return {
+    cur: "s",
+    target: 33,
+    voice: "auto",      /* auto | on | off */
+    vib: true,
+    dh: { s: blank(), h: blank(), k: blank() }
+  };
+}
+function deepMerge(base, extra){
+  if (!extra || typeof extra !== "object") return base;
+  for (var k in extra){
+    if (!Object.prototype.hasOwnProperty.call(extra, k)) continue;
+    if (base[k] && typeof base[k] === "object" && !Array.isArray(base[k])){
+      base[k] = deepMerge(base[k], extra[k]);
+    } else if (extra[k] !== undefined){
+      base[k] = extra[k];
+    }
+  }
+  return base;
+}
+var saved = null;
+try{ saved = JSON.parse(localStorage.getItem(LS) || "null"); }catch(e){ saved = null; }
+var S = deepMerge(defState(), saved);
+for (var di=0; di<DHIKR.length; di++){
+  if (!S.dh[DHIKR[di].id]) S.dh[DHIKR[di].id] = blank();
+}
+function save(){
+  try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){}
+}
+function byId(id){ return document.getElementById(id); }
+function dhikrById(id){
+  for (var i=0;i<DHIKR.length;i++) if (DHIKR[i].id === id) return DHIKR[i];
+  return DHIKR[0];
+}
+function curRec(){ return S.dh[S.cur] || (S.dh[S.cur] = blank()); }
+
+/* ---------- speech ---------- */
+var READER = false;
+try{ READER = !!(window.Native && Native.screenReader && Native.screenReader()); }catch(e){ READER = false; }
+var speakOn = (S.voice === "on") || (S.voice === "auto" && !READER);
+
+function liveSay(text){
+  if (!text) return;
+  if (READER || !speakOn){
+    var lv = byId("live");
+    if (lv){
+      lv.textContent = "";
+      setTimeout(function(){ try{ lv.textContent = text; }catch(e){} }, 40);
+    }
+  }
+  if (speakOn && !READER){
+    try{ if (window.Native && Native.speak) Native.speak(text); }catch(e){}
+  }
+}
+function vibrate(ms){
+  if (!S.vib) return;
+  try{ if (window.Native && Native.vibrate) Native.vibrate(ms); }catch(e){}
+}
+
+/* ---------- render ---------- */
+function fmt(n){ return String(n); }
+
+function renderTabs(){
+  var host = byId("tabs");
+  if (!host) return;
+  var html = "";
+  for (var i=0;i<DHIKR.length;i++){
+    var d = DHIKR[i];
+    var on = d.id === S.cur;
+    html += '<button type="button" data-dh="' + d.id + '" aria-pressed="' + (on ? "true" : "false") + '">' + d.name + "</button>";
+  }
+  host.innerHTML = html;
+}
+
+function render(){
+  var rec = curRec();
+  var d = dhikrById(S.cur);
+  renderTabs();
+  byId("dhikrName").textContent = d.name;
+  byId("count").textContent = fmt(rec.n);
+  byId("targetLine").textContent = "الهدف " + S.target;
+  byId("roundPill").textContent = "الجولة " + rec.rounds;
+  byId("totalPill").textContent = "إجمالي الذكر " + rec.total;
+  var g = 0;
+  for (var i=0;i<DHIKR.length;i++) g += (S.dh[DHIKR[i].id].total || 0);
+  byId("grandLine").textContent = g + " تسبيحة";
+  byId("tapArea").setAttribute("aria-label",
+    d.name + ". العدد " + rec.n + " من " + S.target + ". الجولة " + rec.rounds +
+    ". إجمالي الذكر " + rec.total + ". اضغطي مرة لزيادة العدد.");
+  byId("btnSpeak").textContent = speakOn ? "اقفلي الصوت" : "شغّلي الصوت";
+}
+
+function renderSettings(){
+  var tgt = byId("targetOpts");
+  if (tgt){
+    var opts = [33, 99, 100, 500];
+    var th = "";
+    for (var i=0;i<opts.length;i++){
+      th += '<button class="opt" type="button" data-target="' + opts[i] + '" aria-pressed="' +
+            (S.target === opts[i] ? "true" : "false") + '">' + opts[i] + "</button>";
+    }
+    th += '<div class="row">' +
+          '<button class="act" type="button" id="tgtMinus">أقل 10</button>' +
+          '<button class="act" type="button" id="tgtPlus">أكتر 10</button>' +
+          "</div>";
+    tgt.innerHTML = th;
+  }
+  var vo = byId("voiceOpts");
+  if (vo){
+    var vopts = [["auto","تلقائي"],["on","الصوت شغال"],["off","الصوت مقفول"]];
+    var vh = "";
+    for (var j=0;j<vopts.length;j++){
+      vh += '<button class="opt" type="button" data-voice="' + vopts[j][0] + '" aria-pressed="' +
+            (S.voice === vopts[j][0] ? "true" : "false") + '">' + vopts[j][1] + "</button>";
+    }
+    vo.innerHTML = vh;
+  }
+  var vb = byId("vibOpts");
+  if (vb){
+    vb.innerHTML =
+      '<button class="opt" type="button" data-vib="1" aria-pressed="' + (S.vib ? "true" : "false") + '">الاهتزاز شغال</button>' +
+      '<button class="opt" type="button" data-vib="0" aria-pressed="' + (S.vib ? "false" : "true") + '">الاهتزاز مقفول</button>';
+  }
+  var vh2 = byId("voiceHelp");
+  if (vh2) vh2.textContent = READER
+    ? "قارئ الشاشة شغال على الموبايل، فالسبحة بتسيب الكلام له."
+    : "الصوت بيقول العدد والرسائل. لو قارئ الشاشة شغال، السبحة بتسيب الكلام له.";
+}
+
+var VIEW = "main";
+function showView(v){
+  VIEW = v;
+  byId("mainView").className = (v === "main") ? "" : "hidden";
+  byId("settingsView").className = (v === "settings") ? "" : "hidden";
+  if (v === "settings"){ renderSettings(); }
+  else { render(); }
+  var focusEl = (v === "settings") ? byId("btnBack") : byId("tapArea");
+  try{ focusEl.focus({ preventScroll: true }); }catch(e){}
+}
+
+/* ---------- actions ---------- */
+function tap(){
+  var rec = curRec();
+  rec.n++;
+  rec.total++;
+  vibrate(14);
+  var doneRound = false;
+  if (rec.n >= S.target){
+    rec.n = 0;
+    rec.rounds++;
+    doneRound = true;
+  }
+  save();
+  render();
+  if (doneRound){
+    vibrate(260);
+    liveSay("خلصت جولة " + (rec.rounds) + " من ذكر " + dhikrById(S.cur).name);
+  } else {
+    var left = S.target - rec.n;
+    var speakNow = false;
+    if (speakOn && !READER){
+      speakNow = (rec.n % 10 === 0) || left === 5 || left === 1;
+    }
+    if (READER){
+      byId("count").textContent = fmt(rec.n);
+    }
+    if (speakNow) liveSay(fmt(rec.n));
+  }
+}
+
+function resetOne(){
+  var d = dhikrById(S.cur);
+  S.dh[S.cur] = blank();
+  save();
+  render();
+  vibrate(120);
+  liveSay("تم تصفير ذكر " + d.name);
+}
+
+var resetAllArmed = false, resetAllTimer = 0;
+function resetAll(){
+  var btn = byId("btnResetAll");
+  if (!resetAllArmed){
+    resetAllArmed = true;
+    btn.textContent = "متأكدة؟ اضغطي تاني";
+    liveSay("اضغطي تاني لو متأكدة إنك عايزة تصفري كل السبحة");
+    if (resetAllTimer) clearTimeout(resetAllTimer);
+    resetAllTimer = setTimeout(function(){
+      resetAllArmed = false;
+      btn.textContent = "تصفير كل السبحة";
+    }, 8000);
+    return;
+  }
+  resetAllArmed = false;
+  if (resetAllTimer) clearTimeout(resetAllTimer);
+  btn.textContent = "تصفير كل السبحة";
+  for (var i=0;i<DHIKR.length;i++) S.dh[DHIKR[i].id] = blank();
+  save();
+  render();
+  vibrate(200);
+  liveSay("تم تصفير كل السبحة");
+}
+
+function sayCount(){
+  var rec = curRec();
+  var d = dhikrById(S.cur);
+  liveSay(d.name + "، العدد " + rec.n + " من " + S.target + "، الجولة " + rec.rounds +
+          "، إجمالي الذكر " + rec.total);
+}
+
+/* ---------- events ---------- */
+byId("tapArea").addEventListener("click", tap);
+byId("btnResetOne").addEventListener("click", resetOne);
+byId("btnResetAll").addEventListener("click", resetAll);
+byId("btnSpeak").addEventListener("click", function(){
+  if (S.voice === "off" || (S.voice === "auto" && speakOn)){
+    S.voice = "on";
+  } else {
+    S.voice = "off";
+  }
+  speakOn = (S.voice === "on") || (S.voice === "auto" && !READER);
+  save();
+  render();
+  liveSay(speakOn ? "الصوت شغال" : "الصوت مقفول");
+});
+byId("btnSettings").addEventListener("click", function(){ showView("settings"); });
+byId("btnBack").addEventListener("click", function(){ showView("main"); });
+
+byId("tabs").addEventListener("click", function(ev){
+  var t = ev.target;
+  while (t && t !== this && !t.getAttribute("data-dh")) t = t.parentNode;
+  if (!t || t === this) return;
+  var id = t.getAttribute("data-dh");
+  if (!id || id === S.cur) return;
+  S.cur = id;
+  save();
+  render();
+  var rec = curRec();
+  liveSay(dhikrById(id).name + "، العدد " + rec.n + " من " + S.target);
+  try{ byId("tapArea").focus({ preventScroll: true }); }catch(e){}
+});
+
+byId("settingsView").addEventListener("click", function(ev){
+  var t = ev.target;
+  while (t && t !== this && !t.getAttribute("data-target") && !t.getAttribute("data-voice") &&
+         !t.getAttribute("data-vib") && t.id !== "tgtMinus" && t.id !== "tgtPlus") t = t.parentNode;
+  if (!t || t === this) return;
+  var tg = t.getAttribute("data-target");
+  if (tg){
+    S.target = parseInt(tg, 10) || 33;
+    save(); renderSettings();
+    liveSay("الهدف بقى " + S.target);
+    return;
+  }
+  var vc = t.getAttribute("data-voice");
+  if (vc){
+    S.voice = vc;
+    speakOn = (S.voice === "on") || (S.voice === "auto" && !READER);
+    save(); renderSettings();
+    liveSay("إعداد الصوت اتغير");
+    return;
+  }
+  var vb = t.getAttribute("data-vib");
+  if (vb){
+    S.vib = (vb === "1");
+    save(); renderSettings();
+    if (S.vib) vibrate(40);
+    liveSay(S.vib ? "الاهتزاز شغال" : "الاهتزاز مقفول");
+    return;
+  }
+  if (t.id === "tgtMinus"){ S.target = Math.max(10, S.target - 10); save(); renderSettings(); liveSay("الهدف بقى " + S.target); return; }
+  if (t.id === "tgtPlus"){ S.target = Math.min(1000, S.target + 10); save(); renderSettings(); liveSay("الهدف بقى " + S.target); return; }
+});
+
+window.appBack = function(){
+  if (VIEW === "settings"){ showView("main"); return true; }
+  return false;
+};
+
+/* keyboard: space/enter on the big area already fires click */
+render();
+showView("main");
+if (!saved){
+  setTimeout(function(){
+    liveSay("أهلاً بيكي في السبحة. اضغطي على الشاشة الكبيرة عشان تسبحي. سبحان الله، الحمد لله، الله أكبر.");
+  }, 700);
+}
+</script>
+</body>
+</html>

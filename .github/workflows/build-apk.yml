@@ -22,13 +22,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Read version
+      - name: Read versions
         id: ver
         run: |
-          V=$(sed -n 's/.*versionName "\(.*\)"/\1/p' app/build.gradle | head -1)
-          echo "v=$V" >> $GITHUB_OUTPUT
+          echo "app=$(sed -n 's/.*versionName "\(.*\)"/\1/p' app/build.gradle | head -1)" >> $GITHUB_OUTPUT
+          echo "tasbih=$(sed -n 's/.*versionName "\(.*\)"/\1/p' tasbih/build.gradle | head -1)" >> $GITHUB_OUTPUT
+          echo "hub=$(sed -n 's/.*versionName "\(.*\)"/\1/p' hub/build.gradle | head -1)" >> $GITHUB_OUTPUT
 
-      - name: Build debug APK
+      - name: Build debug APKs
         run: gradle assembleDebug --no-daemon
 
       - name: Publish release
@@ -36,7 +37,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: "مطبخ البنات v${{ steps.ver.outputs.v }} — latest build"
-          body: "Last built from ${{ github.sha }}"
-          files: app/build/outputs/apk/debug/app-debug.apk
+          name: "تطبيقات وعد — latest build"
+          body: |
+            مطبخ البنات v${{ steps.ver.outputs.app }}
+            سبحة إلكترونية v${{ steps.ver.outputs.tasbih }}
+            مركز التواصل v${{ steps.ver.outputs.hub }}
+            Last built from ${{ github.sha }}
+          files: |
+            app/build/outputs/apk/debug/app-debug.apk
+            tasbih/build/outputs/apk/debug/tasbih-debug.apk
+            hub/build/outputs/apk/debug/hub-debug.apk
           fail_on_unmatched_files: true
