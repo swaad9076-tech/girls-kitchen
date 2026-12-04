@@ -103,25 +103,28 @@
   <div id="vHome">
     <div class="tabs" id="tabs" role="group" aria-label="أقسام التطبيق">
       <button type="button" data-tab="chats" aria-pressed="true">المحادثات</button>
+      <button type="button" data-tab="contacts" aria-pressed="false">جهات اتصالي</button>
       <button type="button" data-tab="support" aria-pressed="false">الدعم</button>
     </div>
 
     <!-- chats -->
     <div id="tabChats">
       <div class="card" id="nameCard">
-        <h2>اسمك ورقمك</h2>
+        <h2>بياناتي</h2>
         <input class="field" id="nickInput" type="text" placeholder="اكتبي اسمك" aria-label="اسمك">
         <input class="field" id="myNumInput" type="tel" dir="ltr" placeholder="رقم موبايلك بكود الدولة" aria-label="رقم موبايلك">
+        <input class="field" id="myUserInput" type="text" dir="ltr" placeholder="@username" aria-label="اسم المستخدم">
+        <input class="field" id="myAboutInput" type="text" placeholder="نبذة عنك (اختياري)" aria-label="نبذة عنك">
         <button class="act main" id="btnSaveNick" type="button" style="width:100%">حفظ</button>
-        <div class="help">الاسم بيظهر لأي حد تكلميه. الرقم بيخلي اللي يعرفه يبعتلك محادثة، والرسايل مشفرة بينك وبينه.</div>
+        <div class="help">الاسم بيظهر لأي حد تكلميه. الرقم أو اسم المستخدم بيخلوا اللي يعرفهم يبعتلك محادثة، والرسايل مشفرة بينك وبينه.</div>
       </div>
 
       <div class="row">
-        <button class="act main" id="btnNewRoom" type="button">غرفة جديدة</button>
+        <button class="act main" id="btnNewRoom" type="button">مجموعة جديدة</button>
         <button class="act" id="btnJoinRoom" type="button">دخول بكود</button>
       </div>
       <div class="row">
-        <button class="act main" id="btnDmNum" type="button">محادثة برقم موبايل</button>
+        <button class="act main" id="btnDmNum" type="button">محادثة برقم أو اسم مستخدم</button>
         <button class="act" id="btnMyData" type="button">بياناتي</button>
       </div>
 
@@ -132,15 +135,31 @@
       </div>
 
       <div class="card hidden" id="dmCard">
-        <h2>محادثة برقم موبايل</h2>
-        <input class="field" id="dmInput" type="tel" dir="ltr" placeholder="201012345678" aria-label="رقم الطرف التاني">
+        <h2>محادثة جديدة</h2>
+        <input class="field" id="dmInput" type="text" dir="ltr" placeholder="201012345678 أو @username" aria-label="رقم أو اسم مستخدم الطرف التاني">
         <button class="act main" id="btnDoDm" type="button" style="width:100%">ابدئي المحادثة</button>
-        <div class="help">اكتبي الرقم بكود الدولة، من غير + ومن غير 00. لازم الطرف التاني يكتب رقمه بنفس الطريقة. أول ما يفتح التطبيق هتوصله المحادثة.</div>
+        <div class="help">اكتبي الرقم بكود الدولة من غير +، أو اسم المستخدم بحرف @. لازم الطرف التاني يكون كتب نفس الرقم أو الاسم في بياناته. أول ما يفتح التطبيق هتوصله المحادثة.</div>
+      </div>
+
+      <div class="row">
+        <button class="act" id="btnNewChannel" type="button">قناة جديدة</button>
       </div>
 
       <div class="stat" id="netStat">الاتصال: بيبدأ</div>
       <div id="roomList"></div>
-      <div class="help" id="emptyHint">لسه مفيش غرف. اعملي غرفة جديدة وابعت الكود لصاحبتك، أو ادخلي بكود هيبعتهولك.</div>
+      <div class="help" id="emptyHint">لسه مفيش محادثات. اعملي مجموعة وابعت الكود، أو ابدأي محادثة برقم أو اسم مستخدم.</div>
+    </div>
+
+    <!-- contacts -->
+    <div id="tabContacts" class="hidden">
+      <div class="card">
+        <h2>إضافة جهة اتصال</h2>
+        <input class="field" id="ctInput" type="text" dir="ltr" placeholder="201012345678 أو @username" aria-label="رقم أو اسم مستخدم">
+        <button class="act main" id="btnAddContact" type="button" style="width:100%">إضافة وبدء محادثة</button>
+        <div class="help">هنا بيظهر اللي على التطبيق واتأكدت المحادثة معاهم. اضغطي على الاسم تفتح المحادثة.</div>
+      </div>
+      <div id="contactList"></div>
+      <div class="help" id="ctEmpty">لسه مفيش جهات اتصال متأكدة. ضيفي رقم أو اسم مستخدم من فوق.</div>
     </div>
 
     <!-- support -->
@@ -183,7 +202,7 @@
 
       <div class="card">
         <h2>عن التطبيق</h2>
-        <div class="help" id="aboutLine">مركز التواصل — محادثات برقم الموبايل أو بكود غرفة، مشفرة بين الجهازين، رسايل صوتية، مكالمات صوت وفيديو فردية وجماعية، ومنع للطرف الآخر، وكله بالصوت.</div>
+        <div class="help" id="aboutLine">مركز التواصل — محادثات بالرقم أو باسم المستخدم، مجموعات وقنوات، مشفرة بين الجهازين، رسايل صوتية بسرعة تشغيل وصوت للمكالمات والتسجيل، مكالمات صوت وفيديو فردية وجماعية، ومنع للطرف الآخر، وكله بالصوت.</div>
         <div class="stat" id="versionLine"></div>
       </div>
     </div>
@@ -202,20 +221,32 @@
 
     <div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="الرسائل"></div>
 
-    <div class="composer">
-      <input id="msgInput" type="text" placeholder="اكتبي رسالة" aria-label="نص الرسالة">
-      <button class="sendbtn" id="btnSend" type="button">إرسال</button>
+    <div id="sendArea">
+      <div class="composer">
+        <input id="msgInput" type="text" placeholder="اكتبي رسالة" aria-label="نص الرسالة">
+        <button class="sendbtn" id="btnSend" type="button">إرسال</button>
+      </div>
+      <div class="row" id="recIdleRow">
+        <button class="recbtn" id="btnRec" type="button" style="flex:1">سجّلي رسالة صوتية</button>
+        <button class="act" id="btnSayCode" type="button">الكود بالصوت</button>
+      </div>
+      <div class="row hidden" id="recLiveRow">
+        <button class="act" id="btnRecPause" type="button">إيقاف مؤقت</button>
+        <button class="act main" id="btnRecSend" type="button">إرسال</button>
+        <button class="act warn" id="btnRecCancel" type="button">إلغاء</button>
+      </div>
+      <div class="stat hidden" id="recStat"></div>
     </div>
+    <div class="stat hidden" id="roNote">قناة للقراءة بس — الرسايل بتوصل من صاحب القناة.</div>
     <div class="row">
-      <button class="recbtn" id="btnRec" type="button" style="flex:1">سجّلي رسالة صوتية</button>
-      <button class="act" id="btnSayCode" type="button">الكود بالصوت</button>
+      <button class="act" id="btnSpeed" type="button">سرعة الصوت: ١×</button>
     </div>
     <div class="row">
       <button class="act main" id="btnVoiceCall" type="button">مكالمة صوتية</button>
       <button class="act" id="btnVideoCall" type="button">مكالمة فيديو</button>
     </div>
     <div class="row">
-      <button class="act" id="btnGroupCall" type="button">مكالمة جماعية لكل اللي في الغرفة</button>
+      <button class="act" id="btnGroupCall" type="button">مكالمة جماعية لكل اللي في المجموعة</button>
     </div>
     <div class="stat" id="callHint">المكالمة الصوتية أو الفيديو بتشتغل لما يكون فيه حد تاني في الغرفة. المكالمة الجماعية بتجمع كل اللي موجودين في الغرفة في مكالمة واحدة، والصوت بيمشي بين الأجهزة مش من خلال سيرفر.</div>
     <div class="stat" id="roomStat"></div>
@@ -280,14 +311,15 @@
 "use strict";
 
 var LS = "hub_v1";
-var VERSION = "1.3";
+var VERSION = "1.4";
 var MQ_URL = "wss://broker.emqx.io:8084/mqtt";
 var BASE = "waadhub/v1/";
 var APP_VER = "1.0";
 
 /* ---------------- state ---------------- */
 function defState(){
-  return { nick:"", id:"", myNum:"", myHash:"", rooms:[], blocks:{}, lastRoom:"" };
+  return { nick:"", id:"", myNum:"", myHash:"", myUser:"", userHash:"", about:"",
+           speed:1, rooms:[], blocks:{}, lastRoom:"" };
 }
 var ST = defState();
 try{
@@ -300,6 +332,7 @@ try{
 if (!ST.id){
   ST.id = "u" + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
 }
+if (!ST.speed) ST.speed = 1;
 function save(){ try{ localStorage.setItem(LS, JSON.stringify(ST)); }catch(e){} }
 
 function byId(x){ return document.getElementById(x); }
@@ -340,6 +373,15 @@ function sayAdd(text){
 function buzz(ms){
   try{ if (window.Native && Native.vibrate) Native.vibrate(ms); }catch(e){}
 }
+function snd(n){
+  try{ if (window.Native && Native.playSound) Native.playSound(n); }catch(e){}
+}
+function sndLoop(n){
+  try{ if (window.Native && Native.loopSound) Native.loopSound(n); }catch(e){}
+}
+function sndStop(){
+  try{ if (window.Native && Native.stopSound) Native.stopSound(); }catch(e){}
+}
 
 /* ---------------- screens ---------------- */
 var SCREEN = "home";
@@ -361,15 +403,17 @@ window.appBack = function(){
 /* ---------------- tabs ---------------- */
 var TAB = "chats";
 function setTab(t){
-  if (t !== "support") t = "chats";
+  if (t !== "support" && t !== "contacts") t = "chats";
   TAB = t;
   byId("tabChats").className = (t === "chats") ? "" : "hidden";
+  byId("tabContacts").className = (t === "contacts") ? "" : "hidden";
   byId("tabSupport").className = (t === "support") ? "" : "hidden";
   var btns = byId("tabs").getElementsByTagName("button");
   for (var i=0;i<btns.length;i++){
     btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-tab") === t ? "true" : "false");
   }
   if (t === "support") renderSupport();
+  if (t === "contacts") renderContacts();
 }
 
 /* ---------------- home ---------------- */
@@ -393,7 +437,8 @@ function renderHome(){
       var sub = last ? (last.who || "رسالة") + ": " + (last.kind === "voice" ? "رسالة صوتية" : last.txt) : "لسه مفيش رسايل";
       if (sub.length > 60) sub = sub.slice(0, 60) + "…";
       var nb = r.unread ? " — " + r.unread + " جديد" : "";
-      var label = r.name || ((r.kind === "dm") ? "محادثة برقم" : ("غرفة " + r.code));
+      var label = r.name || ((r.kind === "dm") ? "محادثة"
+        : ((r.kind === "channel" ? "قناة " : "مجموعة ") + r.code));
       b.innerHTML = "<b>" + esc(label) + nb + "</b><span>" + esc(sub) + "</span>";
       b.setAttribute("aria-label", label + ". " + sub + (r.unread ? ". " + r.unread + " رسالة جديدة" : "") + ". افتحي المحادثة");
       b.onclick = function(){ openRoom(r.code); };
@@ -401,9 +446,34 @@ function renderHome(){
     })(ST.rooms[i]);
   }
   updateNetStat();
+  if (TAB === "contacts") renderContacts();
 }
 function esc(s){
   return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function renderContacts(){
+  var host = byId("contactList");
+  if (!host) return;
+  host.innerHTML = "";
+  var any = false;
+  for (var i=0;i<ST.rooms.length;i++){
+    (function(r){
+      if (r.kind !== "dm") return;
+      any = true;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "room";
+      var who = r.name || (r.addr ? ("@" + r.addr) : "محادثة");
+      var sub = r.confirmed ? ("على التطبيق" + (r.peerUser ? " — @" + r.peerUser : ""))
+                            : "لسه ما ردّتش — المحادثة مستنية";
+      b.innerHTML = "<b>" + esc(who) + "</b><span>" + esc(sub) + "</span>";
+      b.setAttribute("aria-label", who + ". " + sub + ". افتحي المحادثة");
+      b.onclick = function(){ openRoom(r.code); };
+      host.appendChild(b);
+    })(ST.rooms[i]);
+  }
+  byId("ctEmpty").className = any ? "hidden" : "help";
 }
 
 function updateNetStat(){
@@ -437,11 +507,13 @@ function openRoom(code){
   r.unread = 0;
   save();
   netConnect(code);
+  if (r.kind === "channel" && r.creator) netPublish("room/" + code + "/ctl", { t:"owner", from:ST.id, n:ST.nick });
   if (r.kind === "dm" && !r.confirmed) invitePeer(r);
   show("room");
   say("فتحت " + (r.name || ((r.kind === "dm") ? "المحادثة" : ("غرفة " + code))));
 }
 function leaveRoomView(){
+  if (REC.on) recFinish(false);
   if (RTC.state !== "idle") rtcHangup(true);
   netLeave();
   ST.lastRoom = "";
@@ -454,13 +526,19 @@ function leaveRoomView(){
 function renderRoom(){
   var r = curRoom();
   if (!r){ show("home"); return; }
-  byId("roomTitle").textContent = r.name || ((r.kind === "dm") ? "محادثة" : ("غرفة " + r.code));
+  var isCh = r.kind === "channel";
+  byId("roomTitle").textContent = r.name ||
+    ((r.kind === "dm") ? "محادثة" : ((isCh ? "قناة " : "مجموعة ") + r.code));
   byId("roomCode").textContent = (r.kind === "dm")
-    ? (r.confirmed ? "محادثة برقم — متصلة" : "محادثة برقم — بتوصل")
+    ? (r.confirmed ? "محادثة — متصلة" : "محادثة — بتوصل")
     : r.code;
   renderMsgs();
   byId("roomStat").textContent = netLine(r.code);
   byId("btnGroupCall").className = (r.kind === "dm") ? "act hidden" : "act";
+  var readOnly = isCh && !r.creator;
+  byId("sendArea").className = readOnly ? "hidden" : "";
+  byId("roNote").className = readOnly ? "stat" : "stat hidden";
+  byId("btnSpeed").textContent = "سرعة الصوت: " + speedLabel();
   updateRecBtn();
 }
 function netLine(code){
@@ -531,6 +609,7 @@ function sendText(){
   var r = curRoom();
   var inp = byId("msgInput");
   if (!r || !NET.on()) { say("الاتصال مش شغال، استني شوية"); return; }
+  if (r.kind === "channel" && !r.creator){ say("القناة دي للقراءة بس، الرسايل بتوصل من صاحبها"); return; }
   var t = inp.value.trim();
   if (!t) { say("اكتبي الرسالة الأول"); return; }
   var ts = Date.now();
@@ -633,6 +712,20 @@ function numHash(d){
   NUMCACHE[d] = p;
   return p;
 }
+function normUser(v){
+  var s = String(v == null ? "" : v).trim().toLowerCase().replace(/^@+/, "");
+  return s.replace(/[^a-z0-9_]/g, "");
+}
+function userHash(u){
+  u = normUser(u);
+  if (!u) return Promise.resolve("");
+  var key = "u:" + u;
+  if (NUMCACHE[key]) return NUMCACHE[key];
+  var p = sha256hex("waadhub-user-v1|" + u).then(function(h){ return h.slice(0,16); });
+  NUMCACHE[key] = p;
+  return p;
+}
+function myAddrHash(){ return ST.myHash || ST.userHash || ""; }
 function pairHash(h1, h2){
   var a = (h1 < h2) ? [h1, h2] : [h2, h1];
   return sha256hex("waadhub-pair-v1|" + a[0] + "|" + a[1]).then(function(h){ return h.slice(0,20); });
@@ -668,30 +761,43 @@ function invitePeer(r){
     ecdhInit().then(function(){ invitePeer(r); }).catch(function(){});
     return;
   }
-  publish("in/" + r.peerHash + "/inv", { t:"inv", pid:r.code, n:ST.nick, pub:MYPUB, from:ST.id });
+  publish("in/" + r.peerHash + "/inv", { t:"inv", pid:r.code, n:ST.nick, u:ST.myUser || "", pub:MYPUB, from:ST.id });
 }
-function startDm(num){
+function openDm(ph, label, addr, addrType){
+  return pairHash(ph, myAddrHash()).then(function(pid){
+    var r = roomByCode(pid);
+    if (!r){
+      r = { code:pid, name:label, kind:"dm", num:(addrType === "num" ? addr : ""),
+            addr:addr, addrType:addrType, peerHash:ph, creator:true,
+            confirmed:false, queue:[], msgs:[] };
+      ST.rooms.push(r);
+      pushMsg(pid, { kind:"sys", txt:"فتحت محادثة مع " + label + ". أول ما يفتح تطبيقه هتوصله.", ts:Date.now() });
+      save();
+      renderHome();
+    }
+    openRoom(pid);
+    say("فتحت المحادثة. أول ما يفتح تطبيقه هتوصله");
+  });
+}
+function startDm(raw){
   if (!ST.nick){ say("اكتبي اسمك الأول"); setTab("chats"); byId("nickInput").focus(); return; }
-  if (!ST.myHash){ say("اكتبي رقمك في بياناتي الأول عشان الطرف التاني يقدر يرد عليك"); setTab("chats"); byId("myNumInput").focus(); return; }
-  num = normNum(num);
+  if (!myAddrHash()){ say("اكتبي رقمك أو اسم المستخدم في بياناتي الأول عشان الطرف التاني يقدر يرد عليك"); setTab("chats"); byId("myNumInput").focus(); return; }
+  raw = String(raw == null ? "" : raw).trim();
+  if (!raw){ say("اكتبي رقم أو اسم مستخدم"); return; }
+  ecdhInit();
+  if (/[A-Za-z_]/.test(raw)){
+    var u = normUser(raw);
+    if (u.length < 3){ say("اسم المستخدم قصير، لازم ٣ حروف أو أكتر"); return; }
+    if (u === normUser(ST.myUser)){ say("ده اسم المستخدم بتاعك انتي"); return; }
+    userHash(u).then(function(ph){ return openDm(ph, "@" + u, u, "user"); })
+      .catch(function(){ say("مش قادرة أجهز المحادثة، جربي تاني"); });
+    return;
+  }
+  var num = normNum(raw);
   if (num.length < 8){ say("الرقم ناقص، اكتبيه بكود الدولة"); return; }
   if (normNum(ST.myNum) === num){ say("الرقم ده رقمك انتي"); return; }
-  ecdhInit();
-  numHash(num).then(function(ph){
-    return pairHash(ph, ST.myHash).then(function(pid){
-      var r = roomByCode(pid);
-      if (!r){
-        r = { code:pid, name:num, kind:"dm", num:num, peerHash:ph, creator:true,
-              confirmed:false, queue:[], msgs:[] };
-        ST.rooms.push(r);
-        pushMsg(pid, { kind:"sys", txt:"فتحت محادثة برقم " + num + ". أول ما يفتح تطبيقه هتوصله.", ts:Date.now() });
-        save();
-        renderHome();
-      }
-      openRoom(pid);
-      say("فتحت المحادثة. أول ما يفتح تطبيقه هتوصله");
-    });
-  }).catch(function(){ say("مش قادرة أجهز المحادثة، جربي تاني"); });
+  numHash(num).then(function(ph){ return openDm(ph, num, num, "num"); })
+    .catch(function(){ say("مش قادرة أجهز المحادثة، جربي تاني"); });
 }
 function onInvite(m){
   if (!m || !m.pid || !m.pub) return;
@@ -699,6 +805,7 @@ function onInvite(m){
   if (r){
     if (r.kind !== "dm") return;
     if (!r.peerPub){ r.peerPub = m.pub; if (!r.confirmed) r.name = m.n || r.name; }
+    if (m.u) r.peerUser = m.u;
     if (!r.confirmed) acceptInvite(r, m);
     return;
   }
@@ -712,7 +819,8 @@ function onInvite(m){
     }
     return;
   }
-  r = { code:m.pid, name:(m.n || "محادثة برقم"), kind:"dm", num:"", peerHash:"", creator:false,
+  r = { code:m.pid, name:(m.n || "محادثة"), kind:"dm", num:"", addr:"", addrType:"",
+        peerHash:"", peerUser:(m.u || ""), creator:false,
         confirmed:false, peerPub:m.pub, queue:[], msgs:[] };
   ST.rooms.push(r);
   pushMsg(r.code, { kind:"sys", txt:"وصلتك محادثة من " + (m.n || "شخص") + ". اكتبي ردك عادي.", ts:Date.now() });
@@ -728,7 +836,7 @@ function acceptInvite(r, m){
     r.confirmed = true;
     if (m.n) r.name = m.n;
     save();
-    publish("room/" + r.code + "/msg", { t:"hello", from:ST.id, n:ST.nick, pub:MYPUB });
+    publish("room/" + r.code + "/msg", { t:"hello", from:ST.id, n:ST.nick, u:ST.myUser || "", pub:MYPUB });
     if (ST.lastRoom === r.code){ renderHome(); if (SCREEN === "room") renderRoom(); }
   }).catch(function(){
     pushMsg(r.code, { kind:"sys", txt:"وصلت محادثة بس مش قادرة أجهز التشفير", ts:Date.now() });
@@ -741,7 +849,8 @@ function onHello(code, m){
   r.peerPub = m.pub;
   dmKey(r.code, m.pub).then(function(){
     r.confirmed = true;
-    if (m.n && (r.name === r.num || !r.name)) r.name = m.n;
+    if (m.n && (r.name === r.num || r.name === r.addr || r.addr || !r.name)) r.name = m.n;
+    if (m.u) r.peerUser = m.u;
     save();
     say("اتصلت المحادثة مع " + (r.name || "الطرف التاني"));
     var q = r.queue || [];
@@ -756,49 +865,116 @@ function onHello(code, m){
   });
 }
 
-var REC_ON = false, REC_T0 = 0;
-function updateRecBtn(){
-  var b = byId("btnRec");
-  if (!b) return;
-  b.className = "recbtn" + (REC_ON ? " on" : "");
-  b.textContent = REC_ON ? "إيقاف وإرسال" : "سجّلي رسالة صوتية";
+var REC = { on:false, paused:false, t0:0, acc:0, timer:0 };
+var SPEEDS = [1, 1.5, 2];
+function speedLabel(){
+  var s = ST.speed || 1;
+  return (s === 1 ? "١" : (s === 1.5 ? "١.٥" : "٢")) + "×";
 }
-function toggleRec(){
+function cycleSpeed(){
+  var i = SPEEDS.indexOf(ST.speed || 1);
+  if (i < 0) i = 0;
+  ST.speed = SPEEDS[(i + 1) % SPEEDS.length];
+  save();
+  byId("btnSpeed").textContent = "سرعة الصوت: " + speedLabel();
+  say("سرعة الصوت بقت " + speedLabel());
+}
+function updateRecBtn(){
+  if (!byId("recIdleRow")) return;
+  byId("recIdleRow").className = REC.on ? "row hidden" : "row";
+  byId("recLiveRow").className = REC.on ? "row" : "row hidden";
+  byId("recStat").className = REC.on ? "stat" : "stat hidden";
+}
+function recElapsed(){
+  var d = REC.acc + (REC.on && !REC.paused ? Date.now() - REC.t0 : 0);
+  return Math.floor(d / 1000);
+}
+function recTick(){
+  var s = recElapsed();
+  var m = Math.floor(s / 60), ss = s % 60;
+  byId("recStat").textContent = (REC.paused ? "موقوف مؤقتًا — " : "بسجل — ") +
+    m + ":" + (ss < 10 ? "0" : "") + ss;
+}
+function recStart(){
   var r = curRoom();
   if (!r) return;
+  if (r.kind === "channel" && !r.creator){ say("القناة دي للقراءة بس"); return; }
   if (!NET.on()){ say("الاتصال مش شغال، استني شوية"); return; }
-  if (!REC_ON){
+  var ok = false;
+  try{ ok = window.Native && Native.startRec && Native.startRec(); }catch(e){}
+  if (!ok){ say("محتاجة إذن المايك. وافقي عليه وبعدها اضغطي تاني"); return; }
+  REC.on = true; REC.paused = false; REC.t0 = Date.now(); REC.acc = 0;
+  if (REC.timer) clearInterval(REC.timer);
+  REC.timer = setInterval(recTick, 500);
+  snd("rec_start");
+  updateRecBtn();
+  recTick();
+  buzz(30);
+  say("بسجل. تقدر تقفي مؤقتًا، أو ترسلي، أو تلغي");
+}
+function recPause(){
+  if (!REC.on) return;
+  if (!REC.paused){
     var ok = false;
-    try{ ok = window.Native && Native.startRec && Native.startRec(); }catch(e){}
-    if (!ok){ say("محتاجة إذن المايك. وافقي عليه وبعدها اضغطي تاني"); return; }
-    REC_ON = true; REC_T0 = Date.now();
-    updateRecBtn();
-    buzz(40);
-    say("بسجل. اضغطي إيقاف لما تخلصي");
+    try{ ok = Native.pauseRec && Native.pauseRec(); }catch(e){}
+    if (!ok){ say("الإيقاف المؤقت مش متاح على الجهاز ده"); return; }
+    REC.acc += Date.now() - REC.t0;
+    REC.paused = true;
+    byId("btnRecPause").textContent = "متابعة التسجيل";
+    snd("rec_pause");
+    recTick();
+    say("التسجيل موقوف مؤقتًا");
     return;
   }
-  REC_ON = false;
+  var ok2 = false;
+  try{ ok2 = Native.resumeRec && Native.resumeRec(); }catch(e){}
+  if (!ok2){ say("مش قادرة أكمل التسجيل"); return; }
+  REC.t0 = Date.now();
+  REC.paused = false;
+  byId("btnRecPause").textContent = "إيقاف مؤقت";
+  snd("rec_start");
+  recTick();
+  say("بكمل التسجيل");
+}
+function recFinish(send){
+  if (!REC.on) return;
+  var r = curRoom();
+  var dur = Math.max(1, recElapsed());
+  REC.on = false;
+  REC.paused = false;
+  if (REC.timer){ clearInterval(REC.timer); REC.timer = 0; }
   updateRecBtn();
+  if (!send){
+    try{ if (Native.cancelRec) Native.cancelRec(); }catch(e){}
+    snd("rec_cancel");
+    say("اتلغى التسجيل");
+    return;
+  }
   var b64 = "";
   try{ b64 = Native.stopRec(); }catch(e){ b64 = ""; }
-  var dur = Math.round((Date.now() - REC_T0) / 1000);
-  if (!b64){ say("التسجيل فشل، جربي تاني"); return; }
-  if (b64.length > 400000){ say("التسجيل طويل أوي، خليه أقصر من ١٥ ثانية"); return; }
+  if (!b64){ snd("busy"); say("التسجيل فشل، جربي تاني"); return; }
+  if (b64.length > 600000){ snd("busy"); say("التسجيل طويل أوي، خليه أقصر من دقيقة"); return; }
+  snd("rec_send");
   var vts = Date.now();
   sendPayload(r.code, { n:ST.nick, k:"voice", a:b64, d:dur, ts:vts }, function(){
-    pushMsg(r.code, { who:ST.nick, mine:true, kind:"voice", txt:"", b64:b64, ts:vts });
+    pushMsg(r.code, { who:ST.nick, mine:true, kind:"voice", txt:"", b64:b64, d:dur, ts:vts });
     renderMsgs();
     buzz(30);
     say("اتبعثت الرسالة الصوتية المشفرة");
   });
 }
 
+var VOICE_A = null;
 function playVoice(m){
   if (!m.b64){ say("الرسالة دي مش محفوظة على الجهاز"); return; }
   try{
+    if (VOICE_A){ try{ VOICE_A.pause(); }catch(e){} }
     var a = new Audio("data:audio/mp4;base64," + m.b64);
+    VOICE_A = a;
+    try{ a.playbackRate = ST.speed || 1; }catch(e){}
+    a.onended = function(){ if (VOICE_A === a) VOICE_A = null; };
     a.play();
-    say("بشغل الرسالة الصوتية");
+    say("بشغل الرسالة الصوتية بسرعة " + speedLabel());
   }catch(e){ say("مش قادرة أشغل الرسالة"); }
 }
 
@@ -961,6 +1137,8 @@ function rtcConnected(pid){
   }
   RTC.state = "active";
   RTC.t0 = Date.now();
+  sndStop();
+  snd(RTC.video ? "answer_video" : "answer");
   rtcAudio(true);
   rtcUi("active", rtcStatLine());
   say(RTC.group ? "المكالمة الجماعية بدأت" : ("المكالمة بدأت مع " + peerName(pid)));
@@ -990,6 +1168,7 @@ function rtcDropPeer(pid, note, quiet){
 }
 function rtcStop(){
   RTC.closing = true;
+  sndStop();
   rtcAudio(false);
   if (RTC.timer){ clearInterval(RTC.timer); RTC.timer = 0; }
   if (RTC.ringTimer){ clearTimeout(RTC.ringTimer); RTC.ringTimer = 0; }
@@ -1007,10 +1186,13 @@ function rtcStop(){
   rtcUi("idle", "");
   RTC.closing = false;
 }
-function rtcHangup(sendEnd, note){
+function rtcHangup(sendEnd, note, kind){
   if (sendEnd){ for (var pid in RTC.conns) rtcSendTo(pid, "end"); }
   var was = RTC.state;
   rtcStop();
+  if (kind === "decline") snd("decline");
+  else if (kind === "busy") snd("busy");
+  else if (was !== "idle") snd("end");
   if (note) say(note);
   else if (was !== "idle") say("المكالمة قفلت");
 }
@@ -1028,16 +1210,17 @@ function rtcCallPeer(pid, video, group){
 function callStart(video, group){
   var r = curRoom();
   if (!r) return;
-  if (!NET.on()){ say("الاتصال مش شغال، استني شوية وحاولي تاني"); return; }
-  if (RTC.state !== "idle"){ say("فيه مكالمة شغالة بالفعل"); return; }
+  if (!NET.on()){ snd("busy"); say("الاتصال مش شغال، استني شوية وحاولي تاني"); return; }
+  if (RTC.state !== "idle"){ snd("busy"); say("فيه مكالمة شغالة بالفعل"); return; }
   var targets = [], now = Date.now();
   for (var id in NET.peers){ if (now - NET.peers[id].ts < 60000) targets.push(id); }
-  if (!targets.length){ say("مفيش حد تاني في الغرفة دلوقتي. لو الغرفة جماعية استني الباقي"); return; }
+  if (!targets.length){ snd("busy"); say("مفيش حد تاني في المجموعة دلوقتي"); return; }
   if (!group) targets = targets.slice(0, 1);
   RTC.group = !!group;
   RTC.video = !!video;
   RTC.offerFrom = targets[0];
   rtcShow(true);
+  sndLoop(RTC.video ? "ring_video" : "ring");
   rtcUi("calling", RTC.group ? ("بترن على " + targets.length + " أشخاص…") : "بتتصل…");
   say(RTC.group ? ("بترن على " + targets.length + " أشخاص في الغرفة") : ("بتتصل بـ " + peerName(targets[0])));
   rtcEnsureLocal(video).then(function(){
@@ -1053,7 +1236,7 @@ function callStart(video, group){
     RTC.ringTimer = 0;
     if (RTC.state !== "idle" && RTC.state !== "active" && rtcCount() === 0){
       say("محدش رد على المكالمة");
-      rtcHangup(true);
+      rtcHangup(true, null, "busy");
     }
   }, 45000);
 }
@@ -1080,6 +1263,7 @@ function callAccept(){
   if (RTC.state !== "incoming" || !offer) return;
   var from = RTC.offerFrom;
   RTC.offer = null;
+  sndStop();
   rtcUi("connecting", "بترد…");
   say("بترد على " + peerName(from));
   rtcAcceptOffer(from, offer, RTC.video).then(function(){
@@ -1165,6 +1349,7 @@ function callIncoming(m){
   RTC.group = !!m.g;
   RTC.offer = m.sdp;
   rtcShow(true);
+  sndLoop(m.video ? "ring_video" : "ring");
   rtcUi("incoming", (m.g ? "مكالمة جماعية" : (m.video ? "مكالمة فيديو" : "مكالمة صوتية")) + " من " + (m.n || "شخص"));
   say((m.g ? "مكالمة جماعية " : "مكالمة ") + (m.video ? "فيديو " : "") + "من " + (m.n || "شخص") + ". اضغطي رد عشان تردي، أو رفض");
   buzz(400);
@@ -1202,7 +1387,7 @@ function callSignal(m){
       rtcDropPeer(m.from);
     } else {
       say("الطرف التاني مشغول");
-      rtcHangup(false);
+      rtcHangup(false, null, "busy");
     }
     return;
   }
@@ -1276,11 +1461,11 @@ function sayCode(){
   var r = curRoom();
   if (!r) return;
   if (r.kind === "dm"){
-    say("المحادثة دي برقم موبايل، مفيش فيها كود. لو عايزة تجمعي أكتر من شخص اعملي غرفة وابعتيلهم الكود.");
+    say("المحادثة دي شخصية، مفيش فيها كود. لو عايزة تجمعي أكتر من شخص اعملي مجموعة وابعتيلهم الكود.");
     return;
   }
   var spaced = r.code.split("").join(" ");
-  say("كود الغرفة " + spaced);
+  say("كود " + (r.kind === "channel" ? "القناة " : "المجموعة ") + spaced);
 }
 
 /* ---------------- network ---------------- */
@@ -1326,8 +1511,13 @@ function netEnsure(){
 }
 
 function subInbox(){
-  if (!ST.myHash || !NET.c || !NET.c.connected) return;
-  try{ NET.c.subscribe(BASE + "in/" + ST.myHash + "/inv"); }catch(e){}
+  if (!NET.c || !NET.c.connected) return;
+  var hs = [ST.myHash, ST.userHash], seen = {};
+  for (var i=0;i<hs.length;i++){
+    if (!hs[i] || seen[hs[i]]) continue;
+    seen[hs[i]] = true;
+    try{ NET.c.subscribe(BASE + "in/" + hs[i] + "/inv"); }catch(e){}
+  }
 }
 function netSubRoom(code){
   if (!NET.c || !code) return;
@@ -1366,6 +1556,9 @@ function startHb(){
       netPublish("room/" + NET.code + "/presence", { t:"hb", id:ST.id, n:ST.nick });
       var r = roomByCode(ST.lastRoom);
       if (r && r.kind === "dm" && !r.confirmed) invitePeer(r);
+      if (r && r.kind === "channel" && r.creator){
+        netPublish("room/" + r.code + "/ctl", { t:"owner", from:ST.id, n:ST.nick });
+      }
     }
   }, 15000);
 }
@@ -1396,6 +1589,18 @@ function onMqtt(topic, payload){
 
   if (kind === "ctl"){
     if (m.to && m.to !== ST.id) return;
+    if (m.t === "owner"){
+      var rr = roomByCode(code);
+      if (rr && !rr.creator && m.from){
+        if (rr.kind === "group"){ rr.kind = "channel"; rr.name = rr.name || ("قناة " + code); }
+        if (rr.kind === "channel"){
+          rr.ownerId = m.from;
+          if (SCREEN === "room" && ST.lastRoom === code) renderRoom();
+        }
+        save();
+      }
+      return;
+    }
     if (m.t === "block" && m.to === ST.id){
       pushMsg(code, { kind:"sys", txt: (m.n || "شخص") + (m.on ? " منعك من التواصل معه" : " ألغى منعك"), ts:Date.now() });
       refreshIfOpen(code);
@@ -1432,6 +1637,8 @@ function onMqtt(topic, payload){
     return;
   }
   unseal(code, m).then(function(p){
+    var rr = roomByCode(code);
+    if (rr && rr.kind === "channel" && !rr.creator && rr.ownerId && m.from !== rr.ownerId) return;
     var mm = { who: p.n || "شخص", mine:false, kind:(p.k === "voice" ? "voice" : "text"),
                txt:(p.x || ""), b64:(p.a || ""), ts:(p.ts || Date.now()) };
     pushMsg(code, mm);
@@ -1440,6 +1647,7 @@ function onMqtt(topic, payload){
     if (!open && r) r.unread = (r.unread || 0) + 1;
     save();
     if (open) renderMsgs(); else renderHome();
+    snd("msg");
     buzz(25);
     if (mm.kind === "voice") sayAdd("رسالة صوتية من " + mm.who);
     else sayAdd("من " + mm.who + ": " + mm.txt);
@@ -1469,39 +1677,61 @@ byId("btnSaveNick").addEventListener("click", function(){
   var rawNum = byId("myNumInput").value.trim();
   var num = normNum(rawNum);
   if (rawNum && num.length < 8){ say("رقمك ناقص، اكتبيه بكود الدولة من غير +"); byId("myNumInput").focus(); return; }
+  var rawUser = byId("myUserInput").value.trim();
+  var u = normUser(rawUser);
+  if (rawUser && u.length < 3){ say("اسم المستخدم قصير، ٣ حروف على الأقل بحروف إنجليزي وأرقام و _"); byId("myUserInput").focus(); return; }
+  var numChanged = !!num && num !== normNum(ST.myNum);
+  var userChanged = u !== normUser(ST.myUser);
   ST.nick = v;
+  ST.about = byId("myAboutInput").value.trim();
+  if (numChanged) { ST.myNum = num; ST.myHash = ""; }
   save();
   renderHome();
   say("تم الحفظ، " + v);
   if (NET.code){ netPublish("room/" + NET.code + "/presence", { t:"join", id:ST.id, n:ST.nick }); }
-  if (!num) return;
-  if (num === normNum(ST.myNum)) return;
-  numHash(num).then(function(h){
-    ST.myNum = num;
-    ST.myHash = h;
+  var job = Promise.resolve();
+  if (numChanged){
+    job = job.then(function(){ return numHash(num).then(function(h){ ST.myHash = h; }); });
+  }
+  if (userChanged){
+    job = job.then(function(){
+      if (!u){ ST.myUser = ""; ST.userHash = ""; return; }
+      return userHash(u).then(function(h){ ST.myUser = u; ST.userHash = h; });
+    });
+  }
+  job.then(function(){
     save();
     netEnsure();
     subInbox();
-  });
+    if (TAB === "contacts") renderContacts();
+  }).catch(function(){ say("مش قادرة أحفظ اسم المستخدم، جربي تاني"); });
 });
 byId("btnMyData").addEventListener("click", function(){
   byId("nameCard").className = "card";
   byId("nickInput").value = ST.nick || "";
   byId("myNumInput").value = ST.myNum || "";
+  byId("myUserInput").value = ST.myUser ? ("@" + ST.myUser) : "";
+  byId("myAboutInput").value = ST.about || "";
   byId("nickInput").focus();
-  say("بياناتك. اسمك ورقمك");
+  say("بياناتك. اسمك ورقمك واسم المستخدم والنبذة");
 });
 byId("btnDmNum").addEventListener("click", function(){
   if (!ST.nick){ say("اكتبي اسمك الأول"); byId("nickInput").focus(); return; }
-  if (!ST.myHash){ say("اكتبي رقمك في بياناتي الأول عشان الطرف التاني يقدر يرد عليك"); byId("myNumInput").focus(); return; }
+  if (!myAddrHash()){ say("اكتبي رقمك أو اسم المستخدم في بياناتي الأول عشان الطرف التاني يقدر يرد عليك"); byId("myNumInput").focus(); return; }
   byId("dmCard").className = "card";
   byId("dmInput").value = "";
   byId("dmInput").focus();
-  say("اكتبي رقم موبايل الطرف التاني بكود الدولة");
+  say("اكتبي رقم الطرف التاني بكود الدولة، أو اسم المستخدم بتاعه");
 });
 byId("btnDoDm").addEventListener("click", function(){
   var v = byId("dmInput").value;
   byId("dmCard").className = "card hidden";
+  startDm(v);
+});
+byId("btnAddContact").addEventListener("click", function(){
+  var v = byId("ctInput").value.trim();
+  if (!v){ say("اكتبي رقم أو اسم مستخدم"); byId("ctInput").focus(); return; }
+  byId("ctInput").value = "";
   startDm(v);
 });
 
@@ -1511,28 +1741,31 @@ function joinCode(code){
   if (code.length < 4){ say("الكود قصير، لازم ٦ حروف أو أرقام"); return; }
   var r = roomByCode(code);
   if (!r){
-    r = { code:code, name:"غرفة " + code, msgs:[] };
+    r = { code:code, name:"مجموعة " + code, kind:"group", creator:false, msgs:[] };
     ST.rooms.push(r);
-    pushMsg(code, { kind:"sys", txt:"دخلت غرفة " + code, ts:Date.now() });
+    pushMsg(code, { kind:"sys", txt:"دخلت مجموعة " + code, ts:Date.now() });
     save();
   }
   renderHome();
   openRoom(code);
 }
 
-byId("btnNewRoom").addEventListener("click", function(){
+function newSpace(kind){
   if (!ST.nick){ say("اكتبي اسمك الأول"); byId("nickInput").focus(); setTab("chats"); return; }
   var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var code = "";
   for (var i=0;i<6;i++) code += chars.charAt(Math.floor(Math.random()*chars.length));
-  var r = { code:code, name:"غرفة " + code, msgs:[] };
+  var word = kind === "channel" ? "قناة " : "مجموعة ";
+  var r = { code:code, name:word + code, kind:kind, creator:true, msgs:[] };
   ST.rooms.push(r);
-  pushMsg(code, { kind:"sys", txt:"أنشأت غرفة " + code + ". ابعت الكود لصاحبتك.", ts:Date.now() });
+  pushMsg(code, { kind:"sys", txt:"أنشأت " + word + code + ". ابعت الكود لأصحابك.", ts:Date.now() });
   save();
   renderHome();
   openRoom(code);
-  say("الغرفة اتفتحت. الكود " + code.split("").join(" ") + ". ابعته لصاحبتك");
-});
+  say((kind === "channel" ? "القناة" : "المجموعة") + " اتفتحت. الكود " + code.split("").join(" ") + ". ابعته لأصحابك");
+}
+byId("btnNewRoom").addEventListener("click", function(){ newSpace("group"); });
+byId("btnNewChannel").addEventListener("click", function(){ newSpace("channel"); });
 
 byId("btnJoinRoom").addEventListener("click", function(){
   if (!ST.nick){ say("اكتبي اسمك الأول"); byId("nickInput").focus(); setTab("chats"); return; }
@@ -1552,7 +1785,7 @@ byId("btnVoiceCall").addEventListener("click", function(){ callStart(false, fals
 byId("btnVideoCall").addEventListener("click", function(){ callStart(true, false); });
 byId("btnGroupCall").addEventListener("click", function(){ callStart(false, true); });
 byId("btnCallAccept").addEventListener("click", callAccept);
-byId("btnCallReject").addEventListener("click", function(){ rtcHangup(true, "رفضت المكالمة"); });
+byId("btnCallReject").addEventListener("click", function(){ rtcHangup(true, "رفضت المكالمة", "decline"); });
 byId("btnCallEnd").addEventListener("click", function(){ rtcHangup(true); });
 byId("btnCallMute").addEventListener("click", callToggleMute);
 
@@ -1560,7 +1793,11 @@ byId("btnSend").addEventListener("click", sendText);
 byId("msgInput").addEventListener("keydown", function(ev){
   if (ev.key === "Enter"){ ev.preventDefault(); sendText(); }
 });
-byId("btnRec").addEventListener("click", toggleRec);
+byId("btnRec").addEventListener("click", recStart);
+byId("btnRecPause").addEventListener("click", recPause);
+byId("btnRecSend").addEventListener("click", function(){ recFinish(true); });
+byId("btnRecCancel").addEventListener("click", function(){ recFinish(false); });
+byId("btnSpeed").addEventListener("click", cycleSpeed);
 byId("btnSayCode").addEventListener("click", sayCode);
 byId("btnSayCode2").addEventListener("click", sayCode);
 byId("btnRoomBack").addEventListener("click", leaveRoomView);
@@ -1603,6 +1840,8 @@ byId("btnWaBlock").addEventListener("click", function(){
 /* ---------------- init ---------------- */
 byId("nickInput").value = ST.nick || "";
 byId("myNumInput").value = ST.myNum || "";
+byId("myUserInput").value = ST.myUser ? ("@" + ST.myUser) : "";
+byId("myAboutInput").value = ST.about || "";
 renderHome();
 setTab("chats");
 show("home");
@@ -1613,9 +1852,11 @@ if (!ST.nick){
 }
 if (ENC && ST.myNum && !ST.myHash){
   numHash(ST.myNum).then(function(h){ ST.myHash = h; save(); netEnsure(); subInbox(); });
-} else if (ST.myHash){
-  netEnsure();
 }
+if (ENC && ST.myUser && !ST.userHash){
+  userHash(ST.myUser).then(function(h){ ST.userHash = h; save(); netEnsure(); subInbox(); });
+}
+if (ST.myHash || ST.userHash) netEnsure();
 </script>
 </body>
 </html>

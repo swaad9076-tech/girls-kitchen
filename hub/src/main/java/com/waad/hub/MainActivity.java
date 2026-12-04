@@ -5,8 +5,11 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.media.MediaRecorder;
+import android.media.SoundPool;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -38,6 +41,13 @@ public class MainActivity extends Activity {
     private final Locale ttsLocale = new Locale("ar");
     private MediaRecorder rec;
     private String recPath;
+    private SoundPool sp;
+    private final java.util.HashMap<String, Integer> sndIds = new java.util.HashMap<>();
+    private MediaPlayer ringPlayer;
+    private static final String[] SOUNDS = {
+        "ring", "ring_video", "answer", "answer_video", "decline",
+        "busy", "end", "rec_start", "rec_pause", "rec_cancel", "rec_send", "msg"
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -95,6 +105,8 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
 
+        initSounds();
+
         tts = new TextToSpeech(this, status -> {
             if (status != TextToSpeech.SUCCESS || tts == null) return;
             try {
@@ -132,6 +144,28 @@ public class MainActivity extends Activity {
             try { rec.stop(); } catch (Exception ignored) { }
             try { rec.release(); } catch (Exception ignored) { }
             rec = null;
+        }
+    }
+
+    private void initSounds() {
+        try {
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+            sp = new SoundPool.Builder().setMaxStreams(6).setAudioAttributes(attrs).build();
+            for (String name : SOUNDS) {
+                int id = getResources().getIdentifier(name, "raw", getPackageName());
+                if (id != 0) sndIds.put(name, sp.load(this, id, 1));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private void stopRingQuietly() {
+        if (ringPlayer != null) {
+            try { if (ringPlayer.isPlaying()) ringPlayer.stop(); } catch (Exception ignored) { }
+            try { ringPlayer.release(); } catch (Exception ignored) { }
+            ringPlayer = null;
         }
     }
 
@@ -266,6 +300,57 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean recording() { return rec != null; }
+
+        @JavascriptInterface
+        public void playSound(String name) {
+            if (name == null || sp == null) return;
+            Integer id = sndIds.get(name);
+            if (id == null || id == 0) return;
+            try {
+                sp.play(id, 1f, 1f, 1, 0, 1f);
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public void loopSound(String name) {
+            stopRingQuietly();
+            int id = getResources().getIdentifier(String.valueOf(name), "raw", getPackageName());
+            if (id == 0) return;
+            try {
+                ringPlayer = MediaPlayer.create(MainActivity.this, id);
+                if (ringPlayer == null) return;
+                ringPlayer.setLooping(true);
+                ringPlayer.setVolume(1f, 1f);
+                ringPlayer.start();
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public void stopSound() {
+            stopRingQuietly();
+        }
+
+        @JavascriptInterface
+        public boolean pauseRec() {
+            if (rec == null) return false;
+            try { rec.pause(); return true; } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean resumeRec() {
+            if (rec == null) return false;
+            try { rec.resume(); return true; } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void cancelRec() {
+            String path = recPath;
+            recPath = null;
+            stopRecorderQuietly();
+            if (path != null) {
+                try { new File(path).delete(); } catch (Exception ignored) { }
+            }
+        }
     }
 
     @Override
@@ -299,6 +384,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         stopRecorderQuietly();
+        stopRingQuietly();
         super.onPause();
     }
 
