@@ -14,6 +14,8 @@ import android.speech.tts.TextToSpeech;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -26,6 +28,8 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int REQ_MIC = 71;
+    private static final int REQ_MEDIA = 72;
+    private PermissionRequest pendingMedia;
 
     private WebView web;
     private TextToSpeech tts;
@@ -51,6 +55,31 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 21) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        String[] res = request.getResources();
+                        boolean cam = false, mic = false;
+                        for (String r : res) {
+                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) cam = true;
+                            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) mic = true;
+                        }
+                        java.util.List<String> need = new java.util.ArrayList<>();
+                        if (cam && !hasPermission(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA);
+                        if (mic && !hasPermission(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO);
+                        if (need.isEmpty()) {
+                            request.grant(res);
+                        } else {
+                            pendingMedia = request;
+                            requestPermissions(need.toArray(new String[0]), REQ_MEDIA);
+                        }
+                    }
+                });
+            }
+        });
+
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -85,6 +114,11 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception ignored) { }
+    }
+
+    private boolean hasPermission(String perm) {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
     }
 
     private boolean hasMicPermission() {
@@ -250,6 +284,17 @@ public class MainActivity extends Activity {
         if (web != null && requestCode == REQ_MIC) {
             boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             web.evaluateJavascript("window.onMicResult && window.onMicResult(" + ok + ")", null);
+        }
+        if (requestCode == REQ_MEDIA) {
+            boolean ok = grantResults.length > 0;
+            for (int r : grantResults) if (r != PackageManager.PERMISSION_GRANTED) ok = false;
+            if (pendingMedia != null) {
+                try {
+                    if (ok) pendingMedia.grant(pendingMedia.getResources());
+                    else pendingMedia.deny();
+                } catch (Exception ignored) { }
+                pendingMedia = null;
+            }
         }
     }
 

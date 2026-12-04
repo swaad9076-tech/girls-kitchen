@@ -78,6 +78,14 @@
   .hidden{ display:none !important; }
   .field{ width:100%; font-family:inherit; font-size:19px; padding:15px; border-radius:14px; border:2px solid #CBDDD6; background:#fff; color:var(--ink); margin:8px 0; }
   .field:focus{ outline:3px solid var(--gold); outline-offset:1px; }
+  #callOverlay{ position:fixed; inset:0; background:#0B5145; color:#fff; z-index:50; display:flex; align-items:center; justify-content:center; padding:18px; }
+  .callbox{ width:100%; max-width:520px; text-align:center; }
+  .callwho{ font-size:26px; font-weight:800; margin-bottom:6px; }
+  .callstat{ font-size:19px; color:#D6EFE7; margin-bottom:16px; }
+  .remotevid{ width:100%; max-height:46vh; border-radius:18px; background:#083B33; margin-bottom:14px; }
+  #callOverlay .act{ background:#fff; color:#0B5145; border-color:#fff; }
+  #callOverlay .act.main{ background:#1DB98C; border-color:#1DB98C; color:#06251F; }
+  #callOverlay .act.warn{ background:#C0453A; border-color:#C0453A; color:#fff; }
 </style>
 </head>
 <body>
@@ -168,7 +176,7 @@
 
       <div class="card">
         <h2>عن التطبيق</h2>
-        <div class="help" id="aboutLine">مركز التواصل — محادثات مشفرة بين جهازين، رسايل صوتية، ومنع للطرف الآخر، وكله بالصوت.</div>
+        <div class="help" id="aboutLine">مركز التواصل — محادثات مشفرة بين جهازين، رسايل صوتية، مكالمات صوت وفيديو، ومنع للطرف الآخر، وكله بالصوت.</div>
         <div class="stat" id="versionLine"></div>
       </div>
     </div>
@@ -195,6 +203,11 @@
       <button class="recbtn" id="btnRec" type="button" style="flex:1">سجّلي رسالة صوتية</button>
       <button class="act" id="btnSayCode" type="button">الكود بالصوت</button>
     </div>
+    <div class="row">
+      <button class="act main" id="btnVoiceCall" type="button">مكالمة صوتية</button>
+      <button class="act" id="btnVideoCall" type="button">مكالمة فيديو</button>
+    </div>
+    <div class="stat" id="callHint">المكالمة بتشتغل لما يكون فيه شخص واحد تاني في الغرفة، والصوت بيمشي بين الجهازين مباشرة.</div>
     <div class="stat" id="roomStat"></div>
   </div>
 
@@ -232,6 +245,22 @@
     </div>
   </div>
 
+  <div id="callOverlay" class="hidden" role="dialog" aria-label="مكالمة">
+    <div class="callbox">
+      <div class="callwho" id="callWho">مكالمة</div>
+      <div class="callstat" id="callStat2">بتتصل…</div>
+      <video id="remoteVid" class="remotevid hidden" autoplay playsinline></video>
+      <div class="row">
+        <button class="act main hidden" id="btnCallAccept" type="button">رد</button>
+        <button class="act warn hidden" id="btnCallReject" type="button">رفض</button>
+      </div>
+      <div class="row">
+        <button class="act hidden" id="btnCallMute" type="button">كتم المايك</button>
+        <button class="act warn hidden" id="btnCallEnd" type="button">اقفل</button>
+      </div>
+    </div>
+  </div>
+
   <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 </div>
 
@@ -240,7 +269,7 @@
 "use strict";
 
 var LS = "hub_v1";
-var VERSION = "1.1";
+var VERSION = "1.2";
 var MQ_URL = "wss://broker.emqx.io:8084/mqtt";
 var BASE = "waadhub/v1/";
 var APP_VER = "1.0";
@@ -433,6 +462,7 @@ function openRoom(code){
   say("فتحت " + (r.name || ("غرفة " + code)));
 }
 function leaveRoomView(){
+  if (RTC.state !== "idle") rtcHangup(true);
   netLeave();
   ST.lastRoom = "";
   save();
@@ -626,6 +656,209 @@ function playVoice(m){
   }catch(e){ say("مش قادرة أشغل الرسالة"); }
 }
 
+
+/* ---------------- calls (WebRTC) ----------------
+   المكالمة بتمر بين الجهازين مباشرة والصوت فيها متشفر DTLS-SRTP،
+   والرسايل اللي بينهم للتنسيق بس (offer/answer/ice) ومش فيها محتوى. */
+var RTC_ICE = [
+  { urls:"stun:stun.l.google.com:19302" },
+  { urls:"stun:stun1.l.google.com:19302" },
+  { urls:"turn:openrelay.metered.ca:80", username:"openrelayproject", credential:"openrelayproject" },
+  { urls:"turn:openrelay.metered.ca:443", username:"openrelayproject", credential:"openrelayproject" }
+];
+var RTC = { pc:null, local:null, remote:"", state:"idle", video:false, pend:[], pendOffer:null,
+            timer:0, t0:0, muted:false };
+
+function rtcSend(s, extra){
+  if (!NET.code) return;
+  var m = { t:"call", s:s, from:ST.id, to:RTC.remote || "", n:ST.nick };
+  if (extra) for (var k in extra) m[k] = extra[k];
+  publish("room/" + NET.code + "/call", m);
+}
+function rtcPeerName(){
+  var p = NET.peers[RTC.remote];
+  return (p && p.n) ? p.n : "شخص";
+}
+function rtcShow(on){
+  byId("callOverlay").className = on ? "" : "hidden";
+}
+function rtcBtn(id, on, cls){
+  byId(id).className = (cls || "act") + (on ? "" : " hidden");
+}
+function rtcUi(state, text){
+  RTC.state = state;
+  var st = byId("callStat2");
+  if (st) st.textContent = text || "";
+  byId("callWho").textContent = (state === "idle") ? "مكالمة" :
+    ((RTC.video ? "مكالمة فيديو" : "مكالمة صوتية") + " — " + rtcPeerName());
+  rtcBtn("btnCallAccept", state === "incoming", "act main");
+  rtcBtn("btnCallReject", state === "incoming", "act warn");
+  rtcBtn("btnCallMute", state === "active" || state === "connecting", "act");
+  rtcBtn("btnCallEnd", state !== "idle", "act warn");
+  var rv = byId("remoteVid");
+  if (rv) rv.className = "remotevid" + ((RTC.video && state === "active") ? "" : " hidden");
+  if (state === "idle") rtcShow(false);
+}
+function rtcMedia(video){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    return Promise.reject(new Error("no-media"));
+  }
+  return navigator.mediaDevices.getUserMedia({ audio:true, video:!!video });
+}
+function rtcNewPc(){
+  var pc = new RTCPeerConnection({ iceServers: RTC_ICE });
+  pc.onicecandidate = function(ev){
+    if (ev.candidate) rtcSend("ice", { c: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate });
+  };
+  pc.ontrack = function(ev){
+    var rv = byId("remoteVid");
+    try{
+      if (rv && ev.streams && ev.streams[0]){ rv.srcObject = ev.streams[0]; if (rv.play) rv.play(); }
+    }catch(e){}
+    rtcConnected();
+  };
+  pc.onconnectionstatechange = function(){
+    if (pc.connectionState === "connected") rtcConnected();
+    else if (pc.connectionState === "failed") rtcHangup(true, "المكالمة فشلت");
+  };
+  RTC.pc = pc;
+  return pc;
+}
+function rtcFlushIce(pc){
+  var p = Promise.resolve();
+  while (RTC.pend.length){
+    (function(c){
+      p = p.then(function(){
+        try{ return pc.addIceCandidate(c); }catch(e){ return Promise.resolve(); }
+      });
+    })(RTC.pend.shift());
+  }
+  return p;
+}
+function rtcConnected(){
+  if (RTC.state === "active") return;
+  RTC.state = "active";
+  RTC.t0 = Date.now();
+  rtcUi("active", "متصل");
+  say("المكالمة بدأت مع " + rtcPeerName());
+  buzz(60);
+  if (RTC.timer) clearInterval(RTC.timer);
+  RTC.timer = setInterval(function(){
+    if (RTC.state !== "active") return;
+    var d = Math.floor((Date.now() - RTC.t0) / 1000);
+    byId("callStat2").textContent = "متصل — " + Math.floor(d/60) + ":" + ((d%60)<10?"0":"") + (d%60);
+  }, 1000);
+}
+function rtcStop(){
+  if (RTC.timer){ clearInterval(RTC.timer); RTC.timer = 0; }
+  if (RTC.local){ try{ RTC.local.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} }
+  RTC.local = null;
+  if (RTC.pc){ try{ RTC.pc.close(); }catch(e){} }
+  RTC.pc = null;
+  RTC.pend = [];
+  RTC.pendOffer = null;
+  RTC.muted = false;
+  var rv = byId("remoteVid");
+  if (rv){ try{ rv.srcObject = null; }catch(e){} }
+  RTC.remote = "";
+  RTC.video = false;
+  rtcUi("idle", "");
+}
+function rtcHangup(sendEnd, note){
+  if (sendEnd) rtcSend("end");
+  var was = RTC.state;
+  rtcStop();
+  if (note) say(note);
+  else if (was !== "idle") say("المكالمة قفلت");
+}
+function callStart(video){
+  var r = curRoom();
+  if (!r) return;
+  if (!NET.on()){ say("الاتصال بالغرفة مش شغال، استني شوية وحاولي تاني"); return; }
+  if (RTC.state !== "idle"){ say("فيه مكالمة شغالة بالفعل"); return; }
+  var pid = "";
+  for (var id in NET.peers){ if (Date.now() - NET.peers[id].ts < 60000){ pid = id; break; } }
+  if (!pid){ say("مفيش حد تاني في الغرفة دلوقتي"); return; }
+  RTC.remote = pid; RTC.video = !!video;
+  rtcShow(true);
+  rtcUi("calling", "بتتصل…");
+  say("بتتصل بـ " + rtcPeerName());
+  rtcMedia(video).then(function(st){
+    RTC.local = st;
+    var pc = rtcNewPc();
+    st.getTracks().forEach(function(t){ pc.addTrack(t, st); });
+    return pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).then(function(){
+      rtcSend("offer", { video: !!video, sdp: pc.localDescription });
+    });
+  }).catch(function(){
+    say("محتاجة إذن الكاميرا والمايك. وافقي عليه الأول وجربي تاني");
+    rtcStop();
+  });
+}
+function callAccept(){
+  if (RTC.state !== "incoming" || !RTC.pendOffer) return;
+  var offer = RTC.pendOffer;
+  RTC.pendOffer = null;
+  rtcUi("connecting", "بترد…");
+  say("بترد على " + rtcPeerName());
+  rtcMedia(RTC.video).then(function(st){
+    RTC.local = st;
+    var pc = rtcNewPc();
+    st.getTracks().forEach(function(t){ pc.addTrack(t, st); });
+    return pc.setRemoteDescription(offer)
+      .then(function(){ return rtcFlushIce(pc); })
+      .then(function(){ return pc.createAnswer(); })
+      .then(function(a){ return pc.setLocalDescription(a); })
+      .then(function(){ rtcSend("answer", { sdp: pc.localDescription }); });
+  }).catch(function(){
+    say("محتاجة إذن الكاميرا والمايك");
+    rtcHangup(true, "المكالمة اتقفلت");
+  });
+}
+function callToggleMute(){
+  if (!RTC.local) return;
+  RTC.muted = !RTC.muted;
+  try{
+    RTC.local.getAudioTracks().forEach(function(t){ t.enabled = !RTC.muted; });
+  }catch(e){}
+  byId("btnCallMute").textContent = RTC.muted ? "شغّلي المايك" : "كتم المايك";
+  say(RTC.muted ? "المايك مكتوم" : "المايك شغال");
+}
+function callIncoming(m){
+  if (m.from === ST.id) return;
+  if (RTC.state !== "idle"){
+    rtcSend("busy");
+    return;
+  }
+  RTC.remote = m.from;
+  RTC.video = !!m.video;
+  RTC.pendOffer = m.sdp;
+  rtcShow(true);
+  rtcUi("incoming", "مكالمة من " + (m.n || "شخص"));
+  say("مكالمة " + (m.video ? "فيديو " : "") + "من " + (m.n || "شخص") + ". اضغطي رد عشان تردي، أو رفض");
+  buzz(400);
+}
+function callSignal(m){
+  if (m.from === ST.id) return;
+  if (m.to && m.to !== ST.id) return;
+  if (!NET.code) return;
+  var r = roomByCode(NET.code);
+  if (r && blocked(r.code, m.from)){
+    var key = "call:" + m.from;
+    if (Date.now() - (NET.blockNotice[key] || 0) > 60000){
+      NET.blockNotice[key] = Date.now();
+      pushMsg(r.code, { kind:"sys", txt:"وصلت محاولة مكالمة من " + (m.n || "شخص") + " — ممنوع من التواصل معك", ts:Date.now() });
+      refreshIfOpen(r.code);
+    }
+    return;
+  }
+  if (m.s === "offer") callIncoming(m);
+  else if (m.s === "answer"){ if (RTC.pc) RTC.pc.setRemoteDescription(m.sdp).then(function(){ rtcFlushIce(RTC.pc); }); }
+  else if (m.s === "ice"){ if (RTC.pc && RTC.pc.remoteDescription) { try{ RTC.pc.addIceCandidate(m.c); }catch(e){} } else RTC.pend.push(m.c); }
+  else if (m.s === "busy"){ say("الطرف التاني مشغول"); rtcHangup(false); }
+  else if (m.s === "end"){ rtcHangup(false, "الطرف التاني قفل المكالمة"); }
+}
+
 /* ---------------- info ---------------- */
 function renderInfo(){
   var r = curRoom();
@@ -736,6 +969,7 @@ function netSubAll(code){
     NET.c.subscribe(BASE + "room/" + code + "/msg");
     NET.c.subscribe(BASE + "room/" + code + "/presence");
     NET.c.subscribe(BASE + "room/" + code + "/ctl");
+    NET.c.subscribe(BASE + "room/" + code + "/call");
   }catch(e){}
 }
 function netLeave(){
@@ -783,6 +1017,8 @@ function onMqtt(topic, payload){
     if (SCREEN === "info") renderInfo();
     return;
   }
+
+  if (kind === "call"){ callSignal(m); return; }
 
   if (kind === "ctl"){
     if (m.to && m.to !== ST.id) return;
@@ -898,6 +1134,13 @@ byId("btnDoJoin").addEventListener("click", function(){
   byId("joinCard").className = "card hidden";
   joinCode(code);
 });
+
+byId("btnVoiceCall").addEventListener("click", function(){ callStart(false); });
+byId("btnVideoCall").addEventListener("click", function(){ callStart(true); });
+byId("btnCallAccept").addEventListener("click", callAccept);
+byId("btnCallReject").addEventListener("click", function(){ rtcHangup(true, "رفضت المكالمة"); });
+byId("btnCallEnd").addEventListener("click", function(){ rtcHangup(true); });
+byId("btnCallMute").addEventListener("click", callToggleMute);
 
 byId("btnSend").addEventListener("click", sendText);
 byId("msgInput").addEventListener("keydown", function(ev){
