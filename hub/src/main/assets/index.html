@@ -224,6 +224,7 @@
     <div id="sendArea">
       <div class="composer">
         <input id="msgInput" type="text" placeholder="اكتبي رسالة" aria-label="نص الرسالة">
+        <button class="act" id="btnMic" type="button" aria-label="اكتبي رسالتك بالصوت">بالصوت</button>
         <button class="sendbtn" id="btnSend" type="button">إرسال</button>
       </div>
       <div class="row" id="recIdleRow">
@@ -311,7 +312,7 @@
 "use strict";
 
 var LS = "hub_v1";
-var VERSION = "1.6";
+var VERSION = "1.7";
 var MQ_URL = "wss://broker.emqx.io:8084/mqtt";
 var BASE = "waadhub/v1/";
 var APP_VER = "1.0";
@@ -1792,6 +1793,22 @@ byId("tabs").addEventListener("click", function(ev){
   if (!t || t === this) return;
   setTab(t.getAttribute("data-tab"));
 });
+
+byId("btnMic").addEventListener("click", function(){
+  try{
+    if (window.Native && Native.dictate){
+      say("اتكلمي دلوقتي، وبعد ما تخلصي هيظهر كلامك في الخانة");
+      Native.dictate();
+    } else say("الكتابة بالصوت مش متاحة هنا");
+  }catch(e){ say("الكتابة بالصوت مش متاحة هنا"); }
+});
+
+window.onDictate = function(t, err){
+  if (err){ say(err); return; }
+  if (!t){ say("مسمعتش حاجة، جربي تاني واتكلمي بوضوح"); return; }
+  byId("msgInput").value = t;
+  say("كتبت: " + t + ". لو صح اضغطي إرسال");
+};
 
 byId("btnSaveNick").addEventListener("click", function(){
   var v = byId("nickInput").value.trim();

@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ_MIC = 71;
     private static final int REQ_NOTIF = 73;
+    private static final int REQ_SPEECH = 74;
     private static final int REQ_MEDIA = 72;
     private PermissionRequest pendingMedia;
 
@@ -172,6 +173,22 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+
+        @JavascriptInterface
+        public void dictate() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-EG");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "اتكلمي، أنا بسمعك");
+                    startActivityForResult(i, REQ_SPEECH);
+                } catch (Exception e) {
+                    giveSpeech("", "مفيش محرك سماع على الموبايل");
+                }
+            });
+        }
 
         @JavascriptInterface
         public void keepAlive(boolean on) {
@@ -398,6 +415,24 @@ public class MainActivity extends Activity {
                 pendingMedia = null;
             }
         }
+    }
+
+    private void giveSpeech(String text, String err) {
+        try {
+            String js = "window.onDictate && window.onDictate(" + org.json.JSONObject.quote(text)
+                    + "," + org.json.JSONObject.quote(err) + ")";
+            web.evaluateJavascript(js, null);
+        } catch (Exception ignored) { }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_SPEECH) return;
+        if (resultCode != RESULT_OK || data == null) { giveSpeech("", ""); return; }
+        java.util.ArrayList<String> r = data.getStringArrayListExtra(
+                android.speech.RecognizerIntent.EXTRA_RESULTS);
+        giveSpeech(r != null && !r.isEmpty() ? r.get(0) : "", "");
     }
 
     @Override
