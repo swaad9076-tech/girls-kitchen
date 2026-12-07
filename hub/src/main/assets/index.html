@@ -201,6 +201,14 @@
       </div>
 
       <div class="card">
+        <h2>الصوت والقراءة</h2>
+        <div class="help">التطبيق بيقرا بصوت محرك القراءة الموجود على الموبايل. من هنا تقدري تفتحي إعدادات الصوت على طول، وتجربي الصوت، وتعرفي اسم المحرك وهل العربي متنزل.</div>
+        <button class="act" id="btnTtsTest" type="button" style="width:100%;margin-top:10px">جربي الصوت</button>
+        <button class="act" id="btnTtsInfo" type="button" style="width:100%;margin-top:10px">إيه المحرك الشغال؟</button>
+        <button class="act" id="btnTtsSettings" type="button" style="width:100%;margin-top:10px">إعدادات الصوت على الموبايل</button>
+      </div>
+
+      <div class="card">
         <h2>عن التطبيق</h2>
         <div class="help" id="aboutLine">مركز التواصل — محادثات بالرقم أو باسم المستخدم بتوصل حتى لو التطبيق مقفول، مجموعات وقنوات، مشفرة بين الجهازين، رسايل صوتية بسرعة تشغيل وصوت للمكالمات والتسجيل، مكالمات صوت وفيديو فردية وجماعية، ومنع للطرف الآخر، وكله بالصوت.</div>
         <div class="stat" id="versionLine"></div>
@@ -312,7 +320,7 @@
 "use strict";
 
 var LS = "hub_v1";
-var VERSION = "1.7";
+var VERSION = "1.8";
 var MQ_URL = "wss://broker.emqx.io:8084/mqtt";
 var BASE = "waadhub/v1/";
 var APP_VER = "1.0";
@@ -1963,6 +1971,24 @@ byId("btnWaad").addEventListener("click", function(){
   openLink("https://t.me/Waad_seyd_55555", "صفحة المطورة وعد");
 });
 byId("btnSupportTop").addEventListener("click", function(){ show("home"); setTab("support"); });
+
+byId("btnTtsTest").addEventListener("click", function(){
+  say("وعد، ده اختبار للصوت. لو سمعتي الجملة دي بالعربي بوضوح، يبقى الصوت العربي شغال تمام.");
+});
+byId("btnTtsInfo").addEventListener("click", function(){
+  var info = null;
+  try{ info = window.Native && Native.ttsInfo ? JSON.parse(Native.ttsInfo()) : null; }catch(e){}
+  if (!info){ say("مش عارفة أقرا معلومات الصوت هنا، جربي زر إعدادات الصوت."); return; }
+  var name = info.engine || "مش معروف";
+  var arTxt = info.ar ? "والعربي متنزل" : "والعربي مش متنزل";
+  say("المحرك الشغال اسمه " + name + "، " + arTxt + ". لو العربي مش متنزل، افتحي إعدادات الصوت ونزلي بيانات الصوت العربي.");
+});
+byId("btnTtsSettings").addEventListener("click", function(){
+  try{
+    if (window.Native && Native.ttsSettings){ Native.ttsSettings(); say("فتحتلك إعدادات الصوت، تنقلي هناك بين المحركات وتنزلي العربي."); }
+    else say("إعدادات الصوت مش متاحة من هنا.");
+  }catch(e){ say("إعدادات الصوت مش متاحة من هنا."); }
+});
 
 byId("btnTgBlock").addEventListener("click", function(){
   say("افتحي تليجرام، وبعدين المحادثة مع الشخص. من فوق في اسم الشخص، اضغطي على الاسم. " +

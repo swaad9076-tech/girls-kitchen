@@ -175,6 +175,32 @@ public class MainActivity extends Activity {
     public class Bridge {
 
         @JavascriptInterface
+        public String ttsInfo() {
+            try {
+                String eng = tts != null ? tts.getDefaultEngine() : "";
+                int av = tts != null ? tts.isLanguageAvailable(new Locale("ar")) : -2;
+                boolean ar = av >= TextToSpeech.LANG_AVAILABLE;
+                return "{\"engine\":" + org.json.JSONObject.quote(eng == null ? "" : eng)
+                        + ",\"ar\":" + ar + ",\"ready\":" + ttsReady + "}";
+            } catch (Exception e) {
+                return "{\"engine\":\"\",\"ar\":false,\"ready\":false}";
+            }
+        }
+
+        @JavascriptInterface
+        public void ttsSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void dictate() {
             runOnUiThread(() -> {
                 try {
